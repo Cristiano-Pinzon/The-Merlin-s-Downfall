@@ -44,3 +44,13 @@ class Chefe_Da_Fase(Inimigo): # RAPIDO E FORTE (RECOMPENSA ALTA):
     def dano_causado_pelo_inimigo(self,vida_jogador): 
         vida_jogador -= self.forca
 
+class Merlin(Inimigo):
+    def __init__(self, waypoints):
+        super().__init__(waypoints, 300, 25, 1000, 200)
+
+
+    def dano_recebido_pelo_inimigo(self,dano_heroi): # Criar o dano de cada heroi e ir alterando
+            self.vida -= dano_heroi
+    
+    def dano_causado_pelo_inimigo(self,vida_jogador): 
+        vida_jogador -= self.forca
