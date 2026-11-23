@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+
+# Mac
+.DS_Store
+
+# Ambiente virtual (se um dia usar)
+venv/
+.venv/
