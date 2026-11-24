@@ -1,25 +1,51 @@
 import pygame
-from pygame.locals import *
 from constants import *
-from sys import exit
+from scenes.menu import Menu
+from scenes.jogo import Jogo
+from scenes.game_over import GameOver
+from scenes.vitoria import Vitoria
 
 pygame.init()
 
 tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 pygame.display.set_caption("The Merlin's Downfall")
-icone = pygame.image.load("assets/images/game_icon.jpg")
-pygame.display.set_icon(icone)
+pygame.display.set_icon(pygame.image.load(f"{IMAGES_PATH}/game_icon.jpg"))
 
-logo = pygame.image.load('assets/images/game_logo.jpg').convert()
-background = pygame.transform.scale(pygame.image.load('assets/images/initial_background.jpg').convert(), (SCREEN_WIDTH, SCREEN_HEIGHT))
+clock = pygame.time.Clock()
 
-estado = 'menu'
 
-while True:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            exit()
-    if estado == 'menu':
-        tela.blit(background, (0,0))
+#pra colocar outra cena precisa importar a classe lá em cima e adicionar um if aqui
+def criar_cena(nome):
+    if nome == "menu":
+        return Menu()
+    if nome == "jogo":
+        return Jogo()
+    if nome == "game_over":
+        return GameOver()
+    if nome == "vitoria":
+        return Vitoria()
+    raise ValueError(f"Cena desconhecida: {nome}")
+
+
+cena_atual = criar_cena("menu")  #precisa vir depois do set_mode, por causa do .convert()
+rodando = True
+
+while rodando:
+    dt = clock.tick(FPS) / 1000  #limita o FPS e devolve o tempo do frame em segundos
+
+    #pega os eventos uma vez por frame. Fechar a janela vale para qualquer cena
+    eventos = pygame.event.get()
+    for evento in eventos:
+        if evento.type == pygame.QUIT:
+            rodando = False
+
+    cena_atual.tratar_eventos(eventos)
+    cena_atual.atualizar(dt)
+    cena_atual.desenhar(tela)
     pygame.display.update()
 
+    #troca de cena se a cena atual pedir
+    if cena_atual.proxima_cena is not None:
+        cena_atual = criar_cena(cena_atual.proxima_cena)
+
+pygame.quit()
