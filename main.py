@@ -1,17 +1,16 @@
 import pygame
 from pygame.locals import *
 from constants import *
+from scenes.menu import *
 from sys import exit
 
 pygame.init()
 
-tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-pygame.display.set_caption("The Merlin's Downfall")
 icone = pygame.image.load("assets/images/game_icon.jpg")
-pygame.display.set_icon(icone)
+background = pygame.transform.scale(pygame.image.load('assets/images/menu/initial_background.jpg').convert(), (SCREEN_WIDTH, SCREEN_HEIGHT))
 
-logo = pygame.image.load('assets/images/game_logo.jpg').convert()
-background = pygame.transform.scale(pygame.image.load('assets/images/initial_background.jpg').convert(), (SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("The Merlin's Downfall")
+pygame.display.set_icon(icone)
 
 estado = 'menu'
 
@@ -21,5 +20,10 @@ while True:
             exit()
     if estado == 'menu':
         tela.blit(background, (0,0))
+        tela.blit(logo, logo_rect)
+        for botao in botoes:
+            botoes[botao].desenhar_botao(tela)
+
+
     pygame.display.update()
 
