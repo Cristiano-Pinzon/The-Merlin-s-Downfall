@@ -117,6 +117,16 @@ class Jogo(CenaBase):
                 cor, raio = CIRCULOS_INIMIGOS[tipo]
                 pygame.draw.circle(tela, cor, inimigo.posicao, raio)
                 pygame.draw.circle(tela, BLACK, inimigo.posicao, raio, 2)
+            self.desenhar_barra_vida(tela, inimigo)
 
         #o HUD vem por último para ficar por cima de tudo
         self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
+
+    def desenhar_barra_vida(self, tela, inimigo):
+        #barrinha de vida em cima do inimigo, vai diminuindo conforme ele toma dano
+        x = inimigo.posicao[0] - 15
+        y = inimigo.posicao[1] - 30
+        porcentagem = inimigo.vida_atual / inimigo.vida_maxima
+        pygame.draw.rect(tela, BLACK, (x - 1, y - 1, 32, 6))
+        pygame.draw.rect(tela, (120, 20, 20), (x, y, 30, 4))
+        pygame.draw.rect(tela, (60, 200, 60), (x, y, int(30 * porcentagem), 4))
