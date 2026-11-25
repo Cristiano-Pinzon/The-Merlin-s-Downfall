@@ -1,3 +1,6 @@
+import pygame
+pygame.init()
+
 SCREEN_WIDTH = 1312
 SCREEN_HEIGHT = 810
 FPS = 60
@@ -13,3 +16,5 @@ ROXO_ESCURO = (70, 40, 140)
 IMAGES_PATH = "assets/images"
 SOUNDS_PATH = "assets/sounds"
 MUSIC_PATH = "assets/music"
+
+tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
