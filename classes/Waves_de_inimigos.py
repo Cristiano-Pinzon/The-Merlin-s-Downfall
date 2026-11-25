@@ -1,4 +1,4 @@
-from inimigo import Goblin, Monstro_Sombrio, Chefe_Da_Fase, Merlin
+from classes.Classe_inimigo import Goblin, Monstro_Sombrio, Chefe_Da_Fase, Merlin
 
 
 

@@ -14,3 +14,21 @@ IMAGES_PATH = "assets/images"
 SOUNDS_PATH = "assets/sounds"
 MUSIC_PATH = "assets/music"
 
+#caminho dos inimigos no mapa (coordenadas em pixels da tela, o map.jpeg tem o mesmo tamanho da tela)
+#o inimigo nasce no primeiro ponto e anda em linha reta de um ponto para o próximo
+WAYPOINTS = [
+    (150, 180),   #saída do portal
+    (300, 180),
+    (300, 600),
+    (600, 600),
+    (600, 265),
+    (895, 265),
+    (895, 555),
+    (1140, 555),
+    (1140, 490),  #porta da torre (fim do caminho)
+]
+
+VIDA_JOGADOR = 20
+MOEDAS_INICIAIS = 100
+
+FONTS_PATH = "assets/fonts"
