@@ -3,6 +3,8 @@ from constants import SCREEN_WIDTH, SCREEN_HEIGHT, IMAGES_PATH, WAYPOINTS, VIDA_
 from classes.Waves_de_inimigos import Waves_de_Inimigos, Fases
 from systems.hud import Hud
 from systems.fumaca import Fumaca
+from systems.hud_herois import HudHerois
+from classes.Classe_heroi import Arqueira
 from .cena_base import CenaBase
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
@@ -18,6 +20,14 @@ CIRCULOS_INIMIGOS = {
     "Chefe_Da_Fase": ((220, 50, 50), 18),
     "Merlin": ((50, 120, 255), 24),
 }
+
+
+#herois comecam como estatua nesses lugares (fora do caminho)
+POSICOES_HEROIS = [(450, 420), (750, 420), (1010, 380)]
+TORRE = (1140, 490)  #porta da torre, de onde sai a telecinese
+GASTO_TELECINESE = 0.08  #por segundo com alguem acordado (cheia dura uns 12s)
+RECARGA_TELECINESE = 0.05  #por segundo sem ninguem acordado
+TELECINESE_MINIMA = 0.2  #precisa de 20% pra acordar alguem
 
 
 def carregar_animacao(caminho, quantidade_quadros, escala):
@@ -55,6 +65,26 @@ class Jogo(CenaBase):
         self.waves = Waves_de_Inimigos(WAYPOINTS)
         self.waves.rodada()  #começa a fase 1
 
+        self.hud_herois = HudHerois()
+        self.herois = [Arqueira(POSICOES_HEROIS[0], "Arthur"), Arqueira(POSICOES_HEROIS[1], "Lyra"), Arqueira(POSICOES_HEROIS[2], "Finn")]  #por enquanto sao 3 arqueiras
+        self.heroi_ativo = None
+        self.energia = 1.0  #barra de telecinese
+        self.projeteis = []
+        self.ults = []
+
+    def trocar_heroi(self, indice):
+        escolhido = self.herois[indice]
+        if escolhido == self.heroi_ativo:  #apertou o mesmo, volta a ser pedra
+            escolhido.petrificado = True
+            self.heroi_ativo = None
+            return
+        if self.energia < TELECINESE_MINIMA:
+            return
+        if self.heroi_ativo != None:
+            self.heroi_ativo.petrificado = True  #o anterior vira pedra onde ta
+        escolhido.petrificado = False
+        self.heroi_ativo = escolhido
+
     def tratar_eventos(self, eventos):
         for evento in eventos:
             if evento.type == pygame.KEYDOWN:
@@ -64,6 +94,22 @@ class Jogo(CenaBase):
                     self.proxima_cena = "vitoria"
                 elif evento.key == pygame.K_g:
                     self.proxima_cena = "game_over"
+                #1, 2, 3 troca heroi / espaco = ult
+                elif evento.key == pygame.K_1:
+                    self.trocar_heroi(0)
+                elif evento.key == pygame.K_2:
+                    self.trocar_heroi(1)
+                elif evento.key == pygame.K_3:
+                    self.trocar_heroi(2)
+                elif evento.key == pygame.K_SPACE and self.heroi_ativo != None:
+                    ult = self.heroi_ativo.usar_ult(pygame.mouse.get_pos())
+                    if ult != None:
+                        self.ults.append(ult)
+            #clique na carta ou na estatua tambem troca
+            if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                for i in range(len(self.herois)):
+                    if self.hud_herois.posicao_carta(i).collidepoint(evento.pos) or self.herois[i].posicao.distance_to(evento.pos) <= 32:
+                        self.trocar_heroi(i)
 
     def atualizar(self, dt):
         self.tempo_animacao += dt
@@ -79,6 +125,30 @@ class Jogo(CenaBase):
             inimigo.mudar_posicao_inimigo(dt)
             if inimigo.fim:
                 self.vida_jogador = max(0, inimigo.dano_causado_pelo_inimigo(self.vida_jogador))
+
+        #herois: so o acordado anda, todo mundo atira no inimigo mais adiantado
+        if self.heroi_ativo != None:
+            self.heroi_ativo.mover(pygame.key.get_pressed(), dt)
+        for heroi in self.herois:
+            heroi.encontrar_alvo(self.inimigos)
+            projetil = heroi.atacar(dt)
+            if projetil != None:
+                self.projeteis.append(projetil)
+        for projetil in self.projeteis:
+            projetil.mover(dt)
+        self.projeteis = [p for p in self.projeteis if not p.acabou]
+        for ult in self.ults:
+            ult.atualizar(dt, self.inimigos)
+        self.ults = [u for u in self.ults if not u.acabou]
+
+        if self.heroi_ativo != None:
+            self.energia -= GASTO_TELECINESE * dt
+            if self.energia <= 0:  #acabou a telecinese, vira pedra
+                self.energia = 0
+                self.heroi_ativo.petrificado = True
+                self.heroi_ativo = None
+        else:
+            self.energia = min(1.0, self.energia + RECARGA_TELECINESE * dt)
 
         #quem morreu dá moedas para o jogador
         for inimigo in self.inimigos:
@@ -119,8 +189,31 @@ class Jogo(CenaBase):
                 pygame.draw.circle(tela, BLACK, inimigo.posicao, raio, 2)
             self.desenhar_barra_vida(tela, inimigo)
 
+        if self.heroi_ativo != None:
+            self.desenhar_telecinese(tela)
+            self.heroi_ativo.desenhar_acordado(tela, pygame.mouse.get_pos())
+        for heroi in self.herois:
+            heroi.desenhar(tela)
+        for projetil in self.projeteis:
+            projetil.desenhar(tela)
+        for ult in self.ults:
+            ult.desenhar(tela)
+
         #o HUD vem por último para ficar por cima de tudo
         self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
+        self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, self.energia)
+
+    def desenhar_telecinese(self, tela):
+        #linha pontilhada da torre ate o heroi acordado
+        inicio = pygame.Vector2(TORRE)
+        distancia = inicio.distance_to(self.heroi_ativo.posicao)
+        if distancia == 0:
+            return
+        direcao = (self.heroi_ativo.posicao - inicio).normalize()
+        passo = (pygame.time.get_ticks() // 40) % 12  #faz os pontos andarem
+        while passo < distancia:
+            pygame.draw.circle(tela, (255, 255, 255), inicio + direcao * passo, 2)
+            passo += 12
 
     def desenhar_barra_vida(self, tela, inimigo):
         #barrinha de vida em cima do inimigo, vai diminuindo conforme ele toma dano
