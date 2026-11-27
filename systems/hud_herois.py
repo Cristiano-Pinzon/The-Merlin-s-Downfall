@@ -41,7 +41,7 @@ class HudHerois:
         y = SCREEN_HEIGHT - TAMANHO_CARTA - MARGEM
         return pygame.Rect(x, y, TAMANHO_CARTA, TAMANHO_CARTA)
 
-    def desenhar(self, tela, herois, heroi_ativo, energia):
+    def desenhar(self, tela, herois, heroi_ativo, energia, cooldown_troca=0.0):
         for i in range(len(herois)):
             heroi = herois[i]
             carta = self.posicao_carta(i)
@@ -63,7 +63,12 @@ class HudHerois:
         y = SCREEN_HEIGHT - altura - MARGEM
         self.painel(tela, x, y, largura, altura)
         self.escrever(tela, "TELECINESE", self.fonte_pequena, COR_TEXTO, x + 14, y + 8)
-        self.barra(tela, x + 120, y + 16, largura - 136, 10, energia, ROXO_CLARO)
+        self.barra(tela, x + 120, y + 16, largura - 185, 10, energia, ROXO_CLARO)
+        if cooldown_troca <= 0:
+            self.escrever(tela, "PRONTA", self.fonte_pequena, COR_DOURADO, x + largura - 62, y + 8)
+        else:
+            self.escrever(tela, f"{int(cooldown_troca) + 1}s", self.fonte_pequena, COR_TEXTO, x + largura - 42, y + 8)
+
         if heroi_ativo == None:
             self.escrever(tela, "Nenhum heroi desperto", self.fonte_pequena, COR_TEXTO, x + 14, y + 36)
             self.escrever(tela, "Aperte 1, 2 ou 3", self.fonte_pequena, COR_DOURADO, x + 14, y + 62)

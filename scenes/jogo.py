@@ -33,9 +33,7 @@ CIRCULOS_INIMIGOS = {
 #herois comecam como estatua nesses lugares (fora do caminho)
 POSICOES_HEROIS = [(450, 420), (750, 420), (1010, 380)]
 TORRE = (1140, 490)  #porta da torre, de onde sai a telecinese
-GASTO_TELECINESE = 0.08  #por segundo com alguem acordado (cheia dura uns 12s)
-RECARGA_TELECINESE = 0.05  #por segundo sem ninguem acordado
-TELECINESE_MINIMA = 0.2  #precisa de 20% pra acordar alguem
+COOLDOWN_TROCA = 3.0  # segundos de espera para trocar de heroi novamente
 
 
 def carregar_animacao(caminho, quantidade_quadros, escala):
@@ -76,7 +74,7 @@ class Jogo(CenaBase):
         self.hud_herois = HudHerois()
         self.herois = [Arqueira(POSICOES_HEROIS[0], "Arthur"), Feiticeira(POSICOES_HEROIS[1], "Lyra"), Arqueira(POSICOES_HEROIS[2], "Finn")]  #por enquanto sao 3 arqueiras
         self.heroi_ativo = None
-        self.energia = 1.0  #barra de telecinese
+        self.cooldown_troca = 0.0  # 0.0 = troca pronta para usar
         self.projeteis = []
         self.ults = []
         self.particulas_gelo = []
@@ -92,16 +90,17 @@ class Jogo(CenaBase):
             self.sprites_congelados[tipo] = imagem
     def trocar_heroi(self, indice):
         escolhido = self.herois[indice]
-        if escolhido == self.heroi_ativo:  #apertou o mesmo, volta a ser pedra
+        if escolhido == self.heroi_ativo:  # apertou o mesmo, volta a ser pedra (sem gastar cooldown)
             escolhido.petrificado = True
             self.heroi_ativo = None
             return
-        if self.energia < TELECINESE_MINIMA:
+        if self.cooldown_troca > 0:  # ainda em cooldown de troca
             return
         if self.heroi_ativo != None:
-            self.heroi_ativo.petrificado = True  #o anterior vira pedra onde ta
+            self.heroi_ativo.petrificado = True  # o anterior vira pedra onde ta
         escolhido.petrificado = False
         self.heroi_ativo = escolhido
+        self.cooldown_troca = COOLDOWN_TROCA  # inicia o cooldown ao trocar/despertar
 
     def tratar_eventos(self, eventos):
         for evento in eventos:
@@ -166,14 +165,8 @@ class Jogo(CenaBase):
             ult.atualizar(dt, self.inimigos)
         self.ults = [u for u in self.ults if not u.acabou]
 
-        if self.heroi_ativo != None:
-            self.energia -= GASTO_TELECINESE * dt
-            if self.energia <= 0:  #acabou a telecinese, vira pedra
-                self.energia = 0
-                self.heroi_ativo.petrificado = True
-                self.heroi_ativo = None
-        else:
-            self.energia = min(1.0, self.energia + RECARGA_TELECINESE * dt)
+        if self.cooldown_troca > 0:
+            self.cooldown_troca = max(0.0, self.cooldown_troca - dt)
 
         #quem morreu dá moedas para o jogador
         for inimigo in self.inimigos:
@@ -195,6 +188,9 @@ class Jogo(CenaBase):
                 self.waves.rodada()
 
     def desenhar(self, tela):
+        energia_hud = 1.0 - (self.cooldown_troca / COOLDOWN_TROCA)
+        self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
+        self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca)
         tela.blit(self.mapa, (0, 0))
         self.fumaca.desenhar(tela)
 
@@ -242,7 +238,9 @@ class Jogo(CenaBase):
 
         #o HUD vem por último para ficar por cima de tudo
         self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
-        self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, self.energia)
+        energia_hud = 1.0 - (self.cooldown_troca / COOLDOWN_TROCA)
+        self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
+        self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca)
 
     def desenhar_telecinese(self, tela):
         #linha pontilhada da torre ate o heroi acordado
