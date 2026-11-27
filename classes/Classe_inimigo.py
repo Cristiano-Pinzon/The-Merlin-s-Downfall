@@ -11,11 +11,14 @@ class Inimigo():
         self.waypoints = waypoints
         self.fim = False
         self.indice_alvos = 1
+        self.tempo_congelado = 0
     
     def mudar_posicao_inimigo(self, tempo_por_frame):
         if self.fim == True:
             return True # Chegou no final da fase
-
+        if self.tempo_congelado > 0:
+            self.tempo_congelado -= tempo_por_frame
+            return
         alvos = pygame.Vector2(self.waypoints[self.indice_alvos]) #posicao dos alvos na lista de waypoints
         direcao = alvos - self.posicao # o quanto vao andar da posicao atual ate a nova
         quanto_falta = direcao.length()#quanto falta para acabar o waypoint, é usado para 
@@ -40,6 +43,10 @@ class Inimigo():
             return True
         else:
             return False
+
+
+    def congelar(self, tempo):
+        self.tempo_congelado = tempo
         
 class Goblin(Inimigo): # RAPIDO E FRACO (RECOMPENSA IGUAL A DO MONSTRO SOMBRIO)
     def __init__(self, waypoints):

@@ -1,3 +1,4 @@
+import os
 import pygame
 from constants import *
 from classes.Classe_projetil import Projetil
@@ -21,11 +22,42 @@ class Heroi():
         self.alvo = None
         self.direcao = "south"
 
-        self.imagens = {} # uma imagem pra cada direcao
+        # Controle da animacao de caminhada
+        self.andando = False
+        self.frame_atual = 0
+        self.tempo_animacao = 0.0
+        self.velocidade_animacao = 8.0 # frames por segundo
+
+        self.imagens = {} # uma imagem parada pra cada direcao
+        self.imagens_andando = {} # lista de frames andando pra cada direcao
+
         for direcao in ["south", "north", "east", "west"]:
             self.imagens[direcao] = pygame.image.load(pasta + "/" + direcao + ".png").convert_alpha()
+            
+            # Carrega a spritesheet de caminhada com 8 frames
+            caminho_walking = f"{pasta}/walking/walking_{direcao}.png"
+            if os.path.exists(caminho_walking):
+                self.imagens_andando[direcao] = self._fatiar_spritesheet(caminho_walking, 8)
+            else:
+                self.imagens_andando[direcao] = [self.imagens[direcao]]
+
         self.imagem_normal = self.imagens["south"]
         self.imagem_pedra = pygame.transform.grayscale(self.imagem_normal)
+
+    def _fatiar_spritesheet(self, caminho, num_frames, tamanho_destino=None):
+        sheet = pygame.image.load(caminho).convert_alpha()
+        largura_frame = sheet.get_width() // num_frames
+        altura_frame = sheet.get_height()
+        frames = []
+
+        for i in range(num_frames):
+            rect = pygame.Rect(i * largura_frame, 0, largura_frame, altura_frame)
+            frame = sheet.subsurface(rect).copy()
+            if tamanho_destino:
+                frame = pygame.transform.scale(frame, tamanho_destino)
+            frames.append(frame)
+
+        return frames
 
     def mover(self, teclas, tempo_por_frame):
         movimento = pygame.Vector2(0, 0)
@@ -41,8 +73,19 @@ class Heroi():
         if teclas[pygame.K_d] == True:
             movimento.x += 1
             self.direcao = "east"
+
         if movimento.length() > 0:
+            self.andando = True
             self.posicao += movimento.normalize() * self.velocidade * tempo_por_frame # normalize senao na diagonal anda mais rapido
+            
+            # Avanca o frame da animacao usando o tempo_por_frame (dt)
+            self.tempo_animacao += self.velocidade_animacao * tempo_por_frame
+            frames = self.imagens_andando[self.direcao]
+            self.frame_atual = int(self.tempo_animacao) % len(frames)
+        else:
+            self.andando = False
+            self.tempo_animacao = 0.0
+            self.frame_atual = 0
 
     def encontrar_alvo(self, inimigos):
         self.alvo = None
@@ -71,6 +114,9 @@ class Heroi():
     def desenhar(self, tela):
         if self.petrificado == True:
             imagem = self.imagem_pedra
+        elif self.andando:
+            frames = self.imagens_andando[self.direcao]
+            imagem = frames[self.frame_atual % len(frames)]
         else:
             imagem = self.imagens[self.direcao]
         tela.blit(imagem, imagem.get_rect(center=self.posicao))
@@ -94,3 +140,37 @@ class Arqueira(Heroi): # LONGO ALCANCE, DANO MEDIO
             return None
         self.cronometro_ult = self.tempo_ult
         return Chuva_De_Flechas(posicao_mouse, 70, self.dano * 0.75)
+
+
+class Feiticeira(Heroi):
+    def __init__(self, posicao, nome="Lyra"):
+        super().__init__(nome, "a Feiticeira", posicao, "assets/images/lyra", 140, 180, 20, 1.0, "Onda Congelante", 15)
+        self.tempo_area_ult = 0
+
+    def usar_ult(self, inimigos):
+        if self.cronometro_ult > 0:
+            return False
+
+        self.cronometro_ult = self.tempo_ult
+        self.tempo_area_ult = 3
+        for inimigo in inimigos:
+            if self.posicao.distance_to(inimigo.posicao) <= self.alcance:
+                inimigo.congelar(3)
+            
+        return True
+
+    def atualizar_tempo_ult(self, dt):
+        if self.tempo_area_ult > 0:
+            self.tempo_area_ult -= dt
+
+            if self.tempo_area_ult < 0:
+                self.tempo_area_ult = 0
+
+    def desenhar_acordado(self, tela, posicao_mouse):
+        pygame.draw.circle(tela, WHITE, self.posicao, self.alcance, 1)
+        pygame.draw.ellipse(
+            tela,
+            (90, 220, 230),
+            (self.posicao.x - 20, self.posicao.y + 18, 40, 16),
+            2
+        )

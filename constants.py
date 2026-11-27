@@ -31,4 +31,6 @@ WAYPOINTS = [
 VIDA_JOGADOR = 20
 MOEDAS_INICIAIS = 100
 
+
+
 FONTS_PATH = "assets/fonts"
