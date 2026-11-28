@@ -10,13 +10,12 @@ from classes.Classe_habilidades import Aura_Frenesi
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
-    "Goblin": ("goblin/walking.png", 4),
     "Monstro_Sombrio": ("monstro_sombrio/walking.png", 4),
 }
 
-SPRITES_CONGELADOS = {
-    "Goblin": "goblin/frozen.png",
-    "Monstro_Sombrio": "monstro_sombrio/frozen.png",
+#sprites de andar por direcao: (pasta com walking_south.png, walking_north.png, walking_east.png, walking_west.png, quantos quadros por arquivo)
+SPRITES_INIMIGOS_DIRECIONAIS = {
+    "Goblin": ("goblin/walking", 8),
 }
 
 ESCALA_SPRITES = 1.0  #1.0 = tamanho original; números inteiros (1, 2...) deixam o pixel art mais nítido
@@ -48,6 +47,16 @@ def carregar_animacao(caminho, quantidade_quadros, escala):
     return quadros
 
 
+def congelar_sprite(sprite):
+    #cria uma versao azul-gelo mantendo a silhueta e transparencia do sprite original
+    congelado = sprite.copy()
+    congelado.fill((110, 195, 255, 255), special_flags=pygame.BLEND_RGBA_MULT)
+    brilho = sprite.copy()
+    brilho.fill((45, 95, 140, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    congelado.blit(brilho, (0, 0), special_flags=pygame.BLEND_RGBA_ADD)
+    return congelado
+
+
 class Jogo(CenaBase):
     def __init__(self):
         super().__init__()
@@ -59,8 +68,22 @@ class Jogo(CenaBase):
 
         #carrega as animações uma vez só, todos os inimigos do mesmo tipo usam os mesmos quadros
         self.animacoes = {}
+        self.animacoes_congeladas = {}
         for tipo, (caminho, quantidade_quadros) in SPRITES_INIMIGOS.items():
-            self.animacoes[tipo] = carregar_animacao(caminho, quantidade_quadros, ESCALA_SPRITES)
+            quadros = carregar_animacao(caminho, quantidade_quadros, ESCALA_SPRITES)
+            self.animacoes[tipo] = quadros
+            self.animacoes_congeladas[tipo] = [congelar_sprite(q) for q in quadros]
+
+        self.animacoes_direcionais = {}
+        self.animacoes_direcionais_congeladas = {}
+        for tipo, (pasta, quantidade_quadros) in SPRITES_INIMIGOS_DIRECIONAIS.items():
+            self.animacoes_direcionais[tipo] = {}
+            self.animacoes_direcionais_congeladas[tipo] = {}
+            for direcao in ("south", "north", "east", "west"):
+                quadros = carregar_animacao(f"{pasta}/walking_{direcao}.png", quantidade_quadros, ESCALA_SPRITES)
+                self.animacoes_direcionais[tipo][direcao] = quadros
+                self.animacoes_direcionais_congeladas[tipo][direcao] = [congelar_sprite(q) for q in quadros]
+
         self.tempo_animacao = 0.0
 
         self.vida_jogador = VIDA_JOGADOR
@@ -75,13 +98,6 @@ class Jogo(CenaBase):
         self.cooldown_troca = 0.0  #0.0 = troca pronta para usar
         self.projeteis = []
         self.ults = []
-        self.sprites_congelados = {}
-
-        for tipo, caminho in SPRITES_CONGELADOS.items():
-            imagem = pygame.image.load(f"{IMAGES_PATH}/{caminho}").convert_alpha()
-            tamanho = self.animacoes[tipo][0].get_size()
-            imagem = pygame.transform.scale(imagem, tamanho)
-            self.sprites_congelados[tipo] = imagem
 
     def trocar_heroi(self, indice):
         escolhido = self.herois[indice]
@@ -116,13 +132,10 @@ class Jogo(CenaBase):
                 elif evento.key == pygame.K_4:
                     self.trocar_heroi(3)
                 elif evento.key == pygame.K_SPACE and self.heroi_ativo != None:
-                    if isinstance(self.heroi_ativo, Feiticeira):
+                    if isinstance(self.heroi_ativo, (Feiticeira, Ninja)):
                         ult = self.heroi_ativo.usar_ult(self.inimigos)
                         if ult != None:
                             self.ults.append(ult)
-                    elif isinstance(self.heroi_ativo, Ninja):
-                        novos_projeteis = self.heroi_ativo.usar_ult(self.inimigos)
-                        self.projeteis.extend(novos_projeteis)
                     elif isinstance(self.heroi_ativo, Clerigo):
                         ult = self.heroi_ativo.usar_ult(self.herois)
                         if ult != None:
@@ -204,13 +217,20 @@ class Jogo(CenaBase):
 
         for inimigo in self.inimigos:
             tipo = type(inimigo).__name__
-            if inimigo.tempo_congelado > 0 and tipo in self.sprites_congelados:  #inimigo congelado
-                quadro = self.sprites_congelados[tipo]
+            congelado = inimigo.tempo_congelado > 0
+
+            if tipo in self.animacoes_direcionais:  #inimigo com 4 direcoes
+                banco = self.animacoes_direcionais_congeladas if congelado else self.animacoes_direcionais
+                quadros = banco[tipo][inimigo.direcao]
+                quadro = quadros[0] if congelado else quadros[indice_quadro % len(quadros)]
             elif tipo in self.animacoes:  #inimigo normal
-                quadros = self.animacoes[tipo]
-                quadro = quadros[indice_quadro % len(quadros)]
+                banco = self.animacoes_congeladas if congelado else self.animacoes
+                quadros = banco[tipo]
+                quadro = quadros[0] if congelado else quadros[indice_quadro % len(quadros)]
             else:
                 cor, raio = CIRCULOS_INIMIGOS[tipo]
+                if congelado:
+                    cor = (120, 210, 255)
                 pygame.draw.circle(tela, cor, inimigo.posicao, raio)
                 pygame.draw.circle(tela, BLACK, inimigo.posicao, raio, 2)
                 self.desenhar_barra_vida(tela, inimigo)

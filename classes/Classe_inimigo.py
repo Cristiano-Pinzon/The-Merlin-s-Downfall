@@ -12,6 +12,7 @@ class Inimigo():
         self.fim = False
         self.indice_alvos = 1
         self.tempo_congelado = 0
+        self.direcao = "south"
     
     def mudar_posicao_inimigo(self, tempo_por_frame):
         if self.fim == True:
@@ -23,6 +24,12 @@ class Inimigo():
         direcao = alvos - self.posicao # o quanto vao andar da posicao atual ate a nova
         quanto_falta = direcao.length()#quanto falta para acabar o waypoint, é usado para 
         passo = self.velocidade * tempo_por_frame #quanto pode andar nesse frame
+
+        if quanto_falta > 0:
+            if abs(direcao.x) > abs(direcao.y):
+                self.direcao = "east" if direcao.x > 0 else "west"
+            else:
+                self.direcao = "south" if direcao.y > 0 else "north"
 
         if quanto_falta <= passo:
             self.posicao = alvos # iguala para nao haver o risco de ter passado

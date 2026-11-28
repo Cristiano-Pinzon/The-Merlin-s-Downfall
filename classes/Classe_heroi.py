@@ -2,7 +2,7 @@ import os
 import pygame
 from constants import *
 from classes.Classe_projetil import Projetil
-from classes.Classe_habilidades import Chuva_De_Flechas, Onda_Congelante, Aura_Frenesi
+from classes.Classe_habilidades import Chuva_De_Flechas, Onda_Congelante, Tornado_De_Shurikens, Aura_Frenesi
 
 
 class Heroi():
@@ -165,6 +165,17 @@ class Feiticeira(Heroi):
     def __init__(self, posicao, nome="Lyra"):
         super().__init__(nome, "a Feiticeira", posicao, "assets/images/herois/lyra", 140, 180, 20, 1.0, "Onda Congelante", 15)
 
+    def atacar(self, tempo_por_frame):
+        self.cronometro -= tempo_por_frame
+        self.cronometro_ult = max(0, self.cronometro_ult - tempo_por_frame)
+        if self.alvo == None or self.cronometro > 0:
+            return None
+        if self.petrificado == True:
+            self.cronometro = self.tempo_recarga * 1.5
+            return Projetil(self.posicao, self.alvo, self.dano * 0.4, 300, "orbe_azul")
+        self.cronometro = self.tempo_recarga
+        return Projetil(self.posicao, self.alvo, self.dano, 650, "orbe_azul")
+
     def usar_ult(self, inimigos):
         if self.cronometro_ult > 0:
             return None
@@ -183,7 +194,64 @@ class Feiticeira(Heroi):
 class Ninja(Heroi):
     def __init__(self, posicao, nome="Kael"):
         # Mais rapido (200) e ataque veloz (0.55s), com alcance medio (160)
-        super().__init__(nome, "o Ninja", posicao, "assets/images/herois/ninja", 200, 160, 18, 0.55, "Chuva de Shurikens", 12)
+        super().__init__(nome, "o Ninja", posicao, "assets/images/herois/ninja", 200, 160, 18, 0.55, "Tornado de Shurikens", 12)
+        self.alcance_shuriken = 160
+        self.alcance_espada = 48
+        self.tempo_avanço = 0.0
+        self.direcao_avanço = pygame.Vector2(0, 0)
+
+    def encontrar_alvo(self, inimigos):
+        self.alcance = self.alcance_shuriken if self.petrificado else self.alcance_espada
+        super().encontrar_alvo(inimigos)
+
+    def atacar(self, tempo_por_frame):
+        self.cronometro -= tempo_por_frame
+        self.cronometro_ult = max(0, self.cronometro_ult - tempo_por_frame)
+        self.tempo_avanço = max(0.0, self.tempo_avanço - tempo_por_frame)
+        if self.alvo == None or self.cronometro > 0:
+            return None
+        if self.petrificado == True:
+            self.cronometro = self.tempo_recarga * 1.5
+            return Projetil(self.posicao, self.alvo, self.dano * 0.4, 300, "shuriken")
+        self.cronometro = self.tempo_recarga
+        direcao_alvo = self.alvo.posicao - self.posicao
+        if direcao_alvo.length() > 0:
+            self.direcao_avanço = direcao_alvo.normalize()
+        self.tempo_avanço = 0.12
+        if abs(direcao_alvo.x) > abs(direcao_alvo.y):
+            self.direcao = "east" if direcao_alvo.x > 0 else "west"
+        else:
+            self.direcao = "south" if direcao_alvo.y > 0 else "north"
+        return Projetil(self.posicao, self.alvo, self.dano * 1.5, 0, "corte")
+
+    def usar_ult(self, inimigos):
+        if self.cronometro_ult > 0:
+            return None
+        self.cronometro_ult = self.tempo_ult
+        return Tornado_De_Shurikens(self, self.alcance_shuriken, self.dano * 0.85, 2.5)
+
+    def desenhar(self, tela):
+        if self.petrificado == True:
+            imagem = self.imagem_pedra
+        elif self.andando:
+            frames = self.imagens_andando[self.direcao]
+            imagem = frames[self.frame_atual % len(frames)]
+        else:
+            imagem = self.imagens[self.direcao]
+        deslocamento = pygame.Vector2(0, 0)
+        if self.tempo_avanço > 0 and not self.petrificado:
+            progresso = self.tempo_avanço / 0.12
+            deslocamento = self.direcao_avanço * (10 * (1.0 - abs(2 * progresso - 1)))
+        tela.blit(imagem, imagem.get_rect(center=self.posicao + deslocamento))
+
+    def desenhar_acordado(self, tela, posicao_mouse):
+        pygame.draw.circle(tela, WHITE, self.posicao, self.alcance_espada, 1)
+        pygame.draw.ellipse(tela, (90, 220, 230), (int(self.posicao.x) - 20, int(self.posicao.y) + 18, 40, 16), 2)
+
+class Clerigo(Heroi):
+    def __init__(self, posicao, nome="Aurelian"):
+        # Velocidade media (150), maior alcance do time (190), dano moderado (14) e recarga (1.1s)
+        super().__init__(nome, "o Clérigo", posicao, "assets/images/herois/clérigo", 150, 190, 14, 1.1, "Aura de Frenesi", 18)
 
     def atacar(self, tempo_por_frame):
         self.cronometro -= tempo_por_frame
@@ -192,25 +260,9 @@ class Ninja(Heroi):
             return None
         if self.petrificado == True:
             self.cronometro = self.tempo_recarga * 1.5
-            return Projetil(self.posicao, self.alvo, self.dano * 0.4, 300, "pedra")
+            return Projetil(self.posicao, self.alvo, self.dano * 0.4, 300, "luz_sagrada")
         self.cronometro = self.tempo_recarga
-        return Projetil(self.posicao, self.alvo, self.dano, 800, "shuriken")
-
-    def usar_ult(self, inimigos):
-        # Lanca shurikens rapidos em todos os inimigos dentro do alcance
-        if self.cronometro_ult > 0:
-            return []
-        self.cronometro_ult = self.tempo_ult
-        projeteis_ult = []
-        for inimigo in inimigos:
-            if self.posicao.distance_to(inimigo.posicao) <= self.alcance * 1.5:
-                projeteis_ult.append(Projetil(self.posicao, inimigo, self.dano * 2.5, 900, "shuriken"))
-        return projeteis_ult
-
-class Clerigo(Heroi):
-    def __init__(self, posicao, nome="Aurelian"):
-        # Velocidade media (150), maior alcance do time (190), dano moderado (14) e recarga (1.1s)
-        super().__init__(nome, "o Clérigo", posicao, "assets/images/herois/clérigo", 150, 190, 14, 1.1, "Aura de Frenesi", 18)
+        return Projetil(self.posicao, self.alvo, self.dano, 650, "luz_sagrada")
 
     def usar_ult(self, herois):
         if self.cronometro_ult > 0:

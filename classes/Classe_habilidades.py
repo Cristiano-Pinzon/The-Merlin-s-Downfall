@@ -156,3 +156,64 @@ class Aura_Frenesi():
 
         for particula in self.particulas:
             pygame.draw.circle(tela, (255, 240, 150), (int(particula[0]), int(particula[1])), particula[5])
+
+
+class Tornado_De_Shurikens():
+    def __init__(self, ninja, raio, dano, duracao=2.5):
+        self.ninja = ninja
+        self.centro = pygame.Vector2(ninja.posicao)
+        self.raio = raio
+        self.dano = dano
+        self.duracao = duracao
+        self.angulo_giro = 0.0
+        self.intervalo_disparo = 0.12
+        self.cronometro_disparo = 0.0
+        self.shurikens = []
+        self.direcoes_giradas = ["south", "east", "north", "west"]
+        self.acabou = False
+
+    def atualizar(self, tempo_por_frame, inimigos):
+        self.centro = pygame.Vector2(self.ninja.posicao)
+        self.duracao -= tempo_por_frame
+        self.angulo_giro = (self.angulo_giro + 900 * tempo_por_frame) % 360
+
+        if self.duracao > 0:
+            indice_dir = int(self.angulo_giro // 90) % 4
+            self.ninja.direcao = self.direcoes_giradas[indice_dir]
+
+            self.cronometro_disparo -= tempo_por_frame
+            if self.cronometro_disparo <= 0:
+                self.cronometro_disparo = self.intervalo_disparo
+                for i in range(4):
+                    ang = (self.angulo_giro + i * 90) % 360
+                    vel = pygame.Vector2(1, 0).rotate(ang) * 520
+                    self.shurikens.append([pygame.Vector2(self.centro), vel, set()])
+
+        novos_shurikens = []
+        for s in self.shurikens:
+            s[0] += s[1] * tempo_por_frame
+            for inimigo in inimigos:
+                if id(inimigo) not in s[2] and s[0].distance_to(inimigo.posicao) <= 18:
+                    inimigo.dano_recebido_pelo_inimigo(self.dano)
+                    s[2].add(id(inimigo))
+            if self.centro.distance_to(s[0]) <= self.raio:
+                novos_shurikens.append(s)
+        self.shurikens = novos_shurikens
+
+        if self.duracao <= 0 and len(self.shurikens) == 0:
+            self.acabou = True
+
+    def desenhar(self, tela):
+        if self.duracao > 0:
+            area = pygame.Surface((self.raio * 2, self.raio * 2), pygame.SRCALPHA)
+            pygame.draw.circle(area, (170, 210, 240, 35), (self.raio, self.raio), self.raio)
+            pygame.draw.circle(area, (200, 230, 255, 95), (self.raio, self.raio), self.raio, 2)
+            tela.blit(area, (self.centro.x - self.raio, self.centro.y - self.raio))
+
+        for s in self.shurikens:
+            x = int(s[0].x)
+            y = int(s[0].y)
+            brilho = pygame.Vector2(1, 0).rotate(self.angulo_giro * 2) * 6
+            pygame.draw.line(tela, (215, 225, 235), (x - brilho.x, y - brilho.y), (x + brilho.x, y + brilho.y), 2)
+            pygame.draw.line(tela, (215, 225, 235), (x + brilho.y, y - brilho.x), (x - brilho.y, y + brilho.x), 2)
+            pygame.draw.circle(tela, (80, 90, 105), (x, y), 2)
