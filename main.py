@@ -1,9 +1,15 @@
+import sys
 import pygame
 from constants import *
 from scenes.menu import Menu
 from scenes.jogo import Jogo
 from scenes.game_over import GameOver
 from scenes.vitoria import Vitoria
+
+#no windows com zoom de 125%/150% a janela fica maior que a tela
+if sys.platform == "win32":
+    import ctypes
+    ctypes.windll.user32.SetProcessDPIAware()
 
 pygame.init()
 

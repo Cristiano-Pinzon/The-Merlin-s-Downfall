@@ -1,5 +1,6 @@
+import random
 import pygame
-from constants import SCREEN_WIDTH, SCREEN_HEIGHT, IMAGES_PATH, WAYPOINTS, VIDA_JOGADOR, MOEDAS_INICIAIS, BLACK
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT, IMAGES_PATH, FONTS_PATH, VIDA_JOGADOR, MOEDAS_INICIAIS, BLACK
 from classes.Waves_de_inimigos import Waves_de_Inimigos, Fases
 from systems.hud import Hud
 from systems.fumaca import Fumaca
@@ -7,6 +8,12 @@ from systems.hud_herois import HudHerois
 from classes.Classe_heroi import Arqueira, Feiticeira, Ninja, Clerigo
 from .cena_base import CenaBase
 from classes.Classe_habilidades import Aura_Frenesi
+from mapas import CENARIOS, FASES
+from systems.estacoes import Estacoes
+from systems.milharal import Milharal
+from systems.casas import Casas
+from systems.animais import Animais
+from systems.corrupcao import Corrupcao
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
@@ -27,9 +34,6 @@ CIRCULOS_INIMIGOS = {
     "Merlin": ((50, 120, 255), 24),
 }
 
-#herois comecam como estatua nesses lugares (fora do caminho)
-POSICOES_HEROIS = [(450, 420), (750, 420), (1010, 380), (600, 320)]
-TORRE = (1140, 490)  #porta da torre, de onde sai a telecinese
 COOLDOWN_TROCA = 5.0  #segundos de espera para trocar de heroi novamente
 
 
@@ -60,11 +64,18 @@ def congelar_sprite(sprite):
 class Jogo(CenaBase):
     def __init__(self):
         super().__init__()
-        #versão do mapa sem a fumaça desenhada, porque a fumaça agora é animada (systems/fumaca.py)
-        mapa = pygame.image.load(f"{IMAGES_PATH}/map_sem_fumaca.png").convert()
-        self.mapa = pygame.transform.scale(mapa, (SCREEN_WIDTH, SCREEN_HEIGHT))
+        #sorteia o mapa da partida (vila, montanha ou deserto, ficam no mapas.py)
+        self.cenario = CENARIOS[random.choice(list(CENARIOS))]
+        mapa = pygame.image.load(f"{IMAGES_PATH}/{self.cenario['imagem']}").convert()
+        self.mapa_original = pygame.transform.scale(mapa, (SCREEN_WIDTH, SCREEN_HEIGHT))
+        #o que muda no mapa a cada fase (systems/estacoes.py, milharal.py, casas.py, animais.py e corrupcao.py)
+        self.estacoes = Estacoes(self.cenario["areia"])
+        self.milharal = Milharal(self.cenario["milho"])
+        self.casas = Casas(self.cenario["casas"])
+        self.animais = Animais(self.cenario["animais"])
+        self.corrupcao = Corrupcao()
         self.hud = Hud()
-        self.fumaca = Fumaca()
+        self.fonte_fase = pygame.font.Font(f"{FONTS_PATH}/VT323-Regular.ttf", 64)
 
         #carrega as animações uma vez só, todos os inimigos do mesmo tipo usam os mesmos quadros
         self.animacoes = {}
@@ -89,15 +100,31 @@ class Jogo(CenaBase):
         self.vida_jogador = VIDA_JOGADOR
         self.moedas = MOEDAS_INICIAIS
         self.inimigos = []  #inimigos que estão no mapa agora
-        self.waves = Waves_de_Inimigos(WAYPOINTS)
+        self.waves = Waves_de_Inimigos(self.cenario["waypoints"])
         self.waves.rodada()  #começa a fase 1
+        self.carregar_mapa()
 
         self.hud_herois = HudHerois()
-        self.herois = [Arqueira(POSICOES_HEROIS[0], "Arthur"), Feiticeira(POSICOES_HEROIS[1], "Lyra"), Ninja(POSICOES_HEROIS[2], "Jackie Chan"), Clerigo(POSICOES_HEROIS[3], "Aurelian")]
+        posicoes = self.cenario["herois"]
+        self.herois = [Arqueira(posicoes[0], "Arthur"), Feiticeira(posicoes[1], "Lyra"), Ninja(posicoes[2], "Jackie Chan"), Clerigo(posicoes[3], "Aurelian")]
         self.heroi_ativo = None
         self.cooldown_troca = 0.0  #0.0 = troca pronta para usar
         self.projeteis = []
         self.ults = []
+
+    def carregar_mapa(self):
+        #monta o mapa da fase atual: estação, milho, casas, animais e por último a corrupção por cima
+        numero = self.waves.numero_da_fase
+        fase = FASES[numero]
+        mapa = self.estacoes.aplicar(self.mapa_original, fase["estacao"])
+        mapa = self.milharal.desenhar(mapa, fase["estacao"], fase["corrupcao"])
+        mapa, chamines = self.casas.corromper(mapa, fase["corrupcao"])
+        corrupcoes = [FASES[i]["corrupcao"] for i in range(1, numero + 1)]  #as ovelhas apodrecem fase a fase
+        mapa = self.animais.desenhar(mapa, corrupcoes)
+        self.mapa = self.corrupcao.aplicar(mapa, fase["corrupcao"])
+        self.fumaca = Fumaca(chamines)  #só sai fumaça das casas que a corrupção ainda não pegou
+        self.nome_fase = fase["nome"]
+        self.tempo_aviso = 2.5
 
     def trocar_heroi(self, indice):
         escolhido = self.herois[indice]
@@ -158,6 +185,7 @@ class Jogo(CenaBase):
 
     def atualizar(self, dt):
         self.tempo_animacao += dt
+        self.tempo_aviso -= dt
         self.fumaca.atualizar(dt)
 
         #faz nascer o próximo inimigo da fila, quando der o tempo
@@ -207,6 +235,7 @@ class Jogo(CenaBase):
                 self.proxima_cena = "vitoria"
             else:
                 self.waves.rodada()
+                self.carregar_mapa()
 
     def desenhar(self, tela):
         tela.blit(self.mapa, (0, 0))
@@ -267,10 +296,18 @@ class Jogo(CenaBase):
         self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
         self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca, self.moedas)
 
+        #nome da fase no começo de cada fase
+        if self.tempo_aviso > 0:
+            texto = f"Fase {self.waves.numero_da_fase} - {self.nome_fase}"
+            sombra = self.fonte_fase.render(texto, False, BLACK)
+            escrito = self.fonte_fase.render(texto, False, (255, 255, 255))
+            tela.blit(sombra, sombra.get_rect(center=(SCREEN_WIDTH // 2 + 3, 123)))
+            tela.blit(escrito, escrito.get_rect(center=(SCREEN_WIDTH // 2, 120)))
+
 
     def desenhar_telecinese(self, tela):
         #linha pontilhada da torre ate o heroi acordado
-        inicio = pygame.Vector2(TORRE)
+        inicio = pygame.Vector2(self.cenario["torre"])
         distancia = inicio.distance_to(self.heroi_ativo.posicao)
         if distancia == 0:
             return

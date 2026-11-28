@@ -48,10 +48,15 @@ class Menu(CenaBase):
         self.botao_voltar = Botao(f"{IMAGES_PATH}/menu/botao_voltar.png", centro_tela, 620)
 
         #só começa a música se ela ainda não estiver tocando (ex: voltando do game over)
-        if not pygame.mixer.music.get_busy():
-            pygame.mixer.music.load(f"{SOUNDS_PATH}/menu_music.mp3")
-            pygame.mixer.music.set_volume(0.5)
-            pygame.mixer.music.play(-1)
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()  #em alguns pcs o pygame.init() não liga o som sozinho
+            if not pygame.mixer.music.get_busy():
+                pygame.mixer.music.load(f"{SOUNDS_PATH}/menu_music.mp3")
+                pygame.mixer.music.set_volume(0.5)
+                pygame.mixer.music.play(-1)
+        except pygame.error:
+            pass  #sem som o jogo continua
 
     def tratar_eventos(self, eventos):
         for evento in eventos:
