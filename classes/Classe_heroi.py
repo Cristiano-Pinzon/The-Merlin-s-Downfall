@@ -2,7 +2,7 @@ import os
 import pygame
 from constants import *
 from classes.Classe_projetil import Projetil
-from classes.Classe_habilidades import Chuva_De_Flechas
+from classes.Classe_habilidades import Chuva_De_Flechas, Onda_Congelante, Aura_Frenesi
 
 
 class Heroi():
@@ -10,10 +10,15 @@ class Heroi():
         self.nome = nome
         self.titulo = titulo
         self.posicao = pygame.Vector2(posicao)
+        self.velocidade_base = velocidade
         self.velocidade = velocidade
         self.alcance = alcance
+        self.dano_base = dano
         self.dano = dano
+        self.tempo_recarga_base = tempo_recarga
         self.tempo_recarga = tempo_recarga
+        self.nivel_upgrade = 0
+        self.max_upgrades = 5
         self.cronometro = 0.0
         self.nome_ult = nome_ult
         self.tempo_ult = tempo_ult
@@ -43,6 +48,21 @@ class Heroi():
 
         self.imagem_normal = self.imagens["south"]
         self.imagem_pedra = pygame.transform.grayscale(self.imagem_normal)
+
+    def custo_upgrade(self):
+        if self.nivel_upgrade >= self.max_upgrades:
+            return None
+        custos = [100, 200, 350, 550, 800]
+        return custos[self.nivel_upgrade]
+
+    def evoluir(self):
+        if self.nivel_upgrade >= self.max_upgrades:
+            return False
+        self.nivel_upgrade += 1
+        self.dano = round(self.dano_base * (1 + 0.20 * self.nivel_upgrade), 1)
+        self.tempo_recarga = round(self.tempo_recarga_base / (1 + 0.15 * self.nivel_upgrade), 3)
+        self.velocidade = round(self.velocidade_base * (1 + 0.08 * self.nivel_upgrade), 1)
+        return True
 
     def _fatiar_spritesheet(self, caminho, num_frames, tamanho_destino=None):
         sheet = pygame.image.load(caminho).convert_alpha()
@@ -123,7 +143,7 @@ class Heroi():
 
     def desenhar_acordado(self, tela, posicao_mouse):
         pygame.draw.circle(tela, WHITE, self.posicao, self.alcance, 1) # raio de visao
-        pygame.draw.ellipse(tela, (90, 220, 230), (self.posicao.x - 20, self.posicao.y + 18, 40, 16), 2) # anel no pe
+        pygame.draw.ellipse(tela, (90, 220, 230), (int(self.posicao.x) - 20, int(self.posicao.y) + 18, 40, 16), 2) # anel no pe
         if self.pode_usar_ult(posicao_mouse) == True:
             cor = WHITE
         else:
@@ -133,7 +153,7 @@ class Heroi():
 
 class Arqueira(Heroi): # LONGO ALCANCE, DANO MEDIO
     def __init__(self, posicao, nome="Finn"):
-        super().__init__(nome, "o Arqueiro", posicao, "assets/images/archer", 140, 150, 20, 1.0, "Chuva de Flechas", 15) # VALORES DE REFERENCIA, PROVAVELMENTE SERAO ALTERADOS
+        super().__init__(nome, "o Arqueiro", posicao, "assets/images/herois/archer", 140, 150, 20, 1.0, "Chuva de Flechas", 15) # VALORES DE REFERENCIA, PROVAVELMENTE SERAO ALTERADOS
 
     def usar_ult(self, posicao_mouse):
         if self.pode_usar_ult(posicao_mouse) == False:
@@ -141,36 +161,63 @@ class Arqueira(Heroi): # LONGO ALCANCE, DANO MEDIO
         self.cronometro_ult = self.tempo_ult
         return Chuva_De_Flechas(posicao_mouse, 70, self.dano * 0.75)
 
-
 class Feiticeira(Heroi):
     def __init__(self, posicao, nome="Lyra"):
-        super().__init__(nome, "a Feiticeira", posicao, "assets/images/lyra", 140, 180, 20, 1.0, "Onda Congelante", 15)
-        self.tempo_area_ult = 0
+        super().__init__(nome, "a Feiticeira", posicao, "assets/images/herois/lyra", 140, 180, 20, 1.0, "Onda Congelante", 15)
 
     def usar_ult(self, inimigos):
         if self.cronometro_ult > 0:
-            return False
+            return None
 
         self.cronometro_ult = self.tempo_ult
-        self.tempo_area_ult = 3
         for inimigo in inimigos:
             if self.posicao.distance_to(inimigo.posicao) <= self.alcance:
                 inimigo.congelar(3)
-            
-        return True
 
-    def atualizar_tempo_ult(self, dt):
-        if self.tempo_area_ult > 0:
-            self.tempo_area_ult -= dt
-
-            if self.tempo_area_ult < 0:
-                self.tempo_area_ult = 0
+        return Onda_Congelante(self.posicao, self.alcance, 3.0)
 
     def desenhar_acordado(self, tela, posicao_mouse):
         pygame.draw.circle(tela, WHITE, self.posicao, self.alcance, 1)
-        pygame.draw.ellipse(
-            tela,
-            (90, 220, 230),
-            (self.posicao.x - 20, self.posicao.y + 18, 40, 16),
-            2
-        )
+        pygame.draw.ellipse(tela, (90, 220, 230), (int(self.posicao.x) - 20, int(self.posicao.y) + 18, 40, 16), 2)
+
+class Ninja(Heroi):
+    def __init__(self, posicao, nome="Kael"):
+        # Mais rapido (200) e ataque veloz (0.55s), com alcance medio (160)
+        super().__init__(nome, "o Ninja", posicao, "assets/images/herois/ninja", 200, 160, 18, 0.55, "Chuva de Shurikens", 12)
+
+    def atacar(self, tempo_por_frame):
+        self.cronometro -= tempo_por_frame
+        self.cronometro_ult = max(0, self.cronometro_ult - tempo_por_frame)
+        if self.alvo == None or self.cronometro > 0:
+            return None
+        if self.petrificado == True:
+            self.cronometro = self.tempo_recarga * 1.5
+            return Projetil(self.posicao, self.alvo, self.dano * 0.4, 300, "pedra")
+        self.cronometro = self.tempo_recarga
+        return Projetil(self.posicao, self.alvo, self.dano, 800, "shuriken")
+
+    def usar_ult(self, inimigos):
+        # Lanca shurikens rapidos em todos os inimigos dentro do alcance
+        if self.cronometro_ult > 0:
+            return []
+        self.cronometro_ult = self.tempo_ult
+        projeteis_ult = []
+        for inimigo in inimigos:
+            if self.posicao.distance_to(inimigo.posicao) <= self.alcance * 1.5:
+                projeteis_ult.append(Projetil(self.posicao, inimigo, self.dano * 2.5, 900, "shuriken"))
+        return projeteis_ult
+
+class Clerigo(Heroi):
+    def __init__(self, posicao, nome="Aurelian"):
+        # Velocidade media (150), maior alcance do time (190), dano moderado (14) e recarga (1.1s)
+        super().__init__(nome, "o Clérigo", posicao, "assets/images/herois/clérigo", 150, 190, 14, 1.1, "Aura de Frenesi", 18)
+
+    def usar_ult(self, herois):
+        if self.cronometro_ult > 0:
+            return None
+        self.cronometro_ult = self.tempo_ult
+        return Aura_Frenesi(self.posicao, self.alcance, herois, 5.0)
+
+    def desenhar_acordado(self, tela, posicao_mouse):
+        pygame.draw.circle(tela, WHITE, self.posicao, self.alcance, 1)
+        pygame.draw.ellipse(tela, (80, 180, 255), (int(self.posicao.x) - 20, int(self.posicao.y) + 18, 40, 16), 2)

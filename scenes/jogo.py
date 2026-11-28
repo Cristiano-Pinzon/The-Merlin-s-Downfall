@@ -1,13 +1,12 @@
 import pygame
-import random
-import math
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, IMAGES_PATH, WAYPOINTS, VIDA_JOGADOR, MOEDAS_INICIAIS, BLACK
 from classes.Waves_de_inimigos import Waves_de_Inimigos, Fases
 from systems.hud import Hud
 from systems.fumaca import Fumaca
 from systems.hud_herois import HudHerois
-from classes.Classe_heroi import Arqueira, Feiticeira
+from classes.Classe_heroi import Arqueira, Feiticeira, Ninja, Clerigo
 from .cena_base import CenaBase
+from classes.Classe_habilidades import Aura_Frenesi
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
@@ -29,11 +28,10 @@ CIRCULOS_INIMIGOS = {
     "Merlin": ((50, 120, 255), 24),
 }
 
-
 #herois comecam como estatua nesses lugares (fora do caminho)
-POSICOES_HEROIS = [(450, 420), (750, 420), (1010, 380)]
+POSICOES_HEROIS = [(450, 420), (750, 420), (1010, 380), (600, 320)]
 TORRE = (1140, 490)  #porta da torre, de onde sai a telecinese
-COOLDOWN_TROCA = 3.0  # segundos de espera para trocar de heroi novamente
+COOLDOWN_TROCA = 5.0  #segundos de espera para trocar de heroi novamente
 
 
 def carregar_animacao(caminho, quantidade_quadros, escala):
@@ -72,35 +70,32 @@ class Jogo(CenaBase):
         self.waves.rodada()  #começa a fase 1
 
         self.hud_herois = HudHerois()
-        self.herois = [Arqueira(POSICOES_HEROIS[0], "Arthur"), Feiticeira(POSICOES_HEROIS[1], "Lyra"), Arqueira(POSICOES_HEROIS[2], "Finn")]  #por enquanto sao 3 arqueiras
+        self.herois = [Arqueira(POSICOES_HEROIS[0], "Arthur"), Feiticeira(POSICOES_HEROIS[1], "Lyra"), Ninja(POSICOES_HEROIS[2], "Jackie Chan"), Clerigo(POSICOES_HEROIS[3], "Aurelian")]
         self.heroi_ativo = None
-        self.cooldown_troca = 0.0  # 0.0 = troca pronta para usar
+        self.cooldown_troca = 0.0  #0.0 = troca pronta para usar
         self.projeteis = []
         self.ults = []
-        self.particulas_gelo = []
         self.sprites_congelados = {}
 
         for tipo, caminho in SPRITES_CONGELADOS.items():
             imagem = pygame.image.load(f"{IMAGES_PATH}/{caminho}").convert_alpha()
-
             tamanho = self.animacoes[tipo][0].get_size()
-
             imagem = pygame.transform.scale(imagem, tamanho)
-
             self.sprites_congelados[tipo] = imagem
+
     def trocar_heroi(self, indice):
         escolhido = self.herois[indice]
-        if escolhido == self.heroi_ativo:  # apertou o mesmo, volta a ser pedra (sem gastar cooldown)
+        if escolhido == self.heroi_ativo:  #apertou o mesmo, volta a ser pedra (sem gastar cooldown)
             escolhido.petrificado = True
             self.heroi_ativo = None
             return
-        if self.cooldown_troca > 0:  # ainda em cooldown de troca
+        if self.cooldown_troca > 0:  #ainda em cooldown de troca
             return
         if self.heroi_ativo != None:
-            self.heroi_ativo.petrificado = True  # o anterior vira pedra onde ta
+            self.heroi_ativo.petrificado = True  #o anterior vira pedra onde ta
         escolhido.petrificado = False
         self.heroi_ativo = escolhido
-        self.cooldown_troca = COOLDOWN_TROCA  # inicia o cooldown ao trocar/despertar
+        self.cooldown_troca = COOLDOWN_TROCA  #inicia o cooldown ao trocar/despertar
 
     def tratar_eventos(self, eventos):
         for evento in eventos:
@@ -111,16 +106,28 @@ class Jogo(CenaBase):
                     self.proxima_cena = "vitoria"
                 elif evento.key == pygame.K_g:
                     self.proxima_cena = "game_over"
-                #1, 2, 3 troca heroi / espaco = ult
+                #1, 2, 3, 4 troca heroi / espaco = ult
                 elif evento.key == pygame.K_1:
                     self.trocar_heroi(0)
                 elif evento.key == pygame.K_2:
                     self.trocar_heroi(1)
                 elif evento.key == pygame.K_3:
                     self.trocar_heroi(2)
+                elif evento.key == pygame.K_4:
+                    self.trocar_heroi(3)
                 elif evento.key == pygame.K_SPACE and self.heroi_ativo != None:
                     if isinstance(self.heroi_ativo, Feiticeira):
-                        self.heroi_ativo.usar_ult(self.inimigos)
+                        ult = self.heroi_ativo.usar_ult(self.inimigos)
+                        if ult != None:
+                            self.ults.append(ult)
+                    elif isinstance(self.heroi_ativo, Ninja):
+                        novos_projeteis = self.heroi_ativo.usar_ult(self.inimigos)
+                        self.projeteis.extend(novos_projeteis)
+                    elif isinstance(self.heroi_ativo, Clerigo):
+                        ult = self.heroi_ativo.usar_ult(self.herois)
+                        if ult != None:
+                            self.ults.append(ult)
+                            self.vida_jogador = min(VIDA_JOGADOR, self.vida_jogador + 1)
                     else:
                         ult = self.heroi_ativo.usar_ult(pygame.mouse.get_pos())
                         if ult != None:
@@ -128,16 +135,17 @@ class Jogo(CenaBase):
             #clique na carta ou na estatua tambem troca
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 for i in range(len(self.herois)):
-                    if self.hud_herois.posicao_carta(i).collidepoint(evento.pos) or self.herois[i].posicao.distance_to(evento.pos) <= 32:
+                    if self.hud_herois.posicao_upgrade(i).collidepoint(evento.pos):
+                        custo = self.herois[i].custo_upgrade()
+                        if custo is not None and self.moedas >= custo:
+                            self.moedas -= custo
+                            self.herois[i].evoluir()
+                    elif self.hud_herois.posicao_carta(i).collidepoint(evento.pos) or self.herois[i].posicao.distance_to(evento.pos) <= 32:
                         self.trocar_heroi(i)
 
     def atualizar(self, dt):
         self.tempo_animacao += dt
         self.fumaca.atualizar(dt)
-
-        for heroi in self.herois:
-            if isinstance(heroi, Feiticeira):
-                heroi.atualizar_tempo_ult(dt)
 
         #faz nascer o próximo inimigo da fila, quando der o tempo
         novo_inimigo = self.waves.surgimento_inimigos(dt)
@@ -188,9 +196,6 @@ class Jogo(CenaBase):
                 self.waves.rodada()
 
     def desenhar(self, tela):
-        energia_hud = 1.0 - (self.cooldown_troca / COOLDOWN_TROCA)
-        self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
-        self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca)
         tela.blit(self.mapa, (0, 0))
         self.fumaca.desenhar(tela)
 
@@ -199,9 +204,9 @@ class Jogo(CenaBase):
 
         for inimigo in self.inimigos:
             tipo = type(inimigo).__name__
-            if inimigo.tempo_congelado > 0 and tipo in self.sprites_congelados: #inimigo congelado
+            if inimigo.tempo_congelado > 0 and tipo in self.sprites_congelados:  #inimigo congelado
                 quadro = self.sprites_congelados[tipo]
-            elif tipo in self.animacoes: #inimigo normal
+            elif tipo in self.animacoes:  #inimigo normal
                 quadros = self.animacoes[tipo]
                 quadro = quadros[indice_quadro % len(quadros)]
             else:
@@ -217,30 +222,31 @@ class Jogo(CenaBase):
             # Barra de vida
             self.desenhar_barra_vida(tela, inimigo)
 
-        # area do congelamento
-        if isinstance(self.heroi_ativo, Feiticeira) and self.heroi_ativo.tempo_area_ult > 0:
-            heroi = self.heroi_ativo
-            superficie = pygame.Surface((heroi.alcance * 2, heroi.alcance * 2),pygame.SRCALPHA)
-            pygame.draw.circle(superficie, (100, 180, 255, 45), (heroi.alcance, heroi.alcance), heroi.alcance)
-            tela.blit(superficie,(heroi.posicao.x - heroi.alcance, heroi.posicao.y - heroi.alcance))
-            self.criar_particulas_gelo(self.heroi_ativo)
-            self.desenhar_particulas_gelo(tela)
+        auras_ativas = [u for u in self.ults if isinstance(u, Aura_Frenesi) and u.duracao > 0]
+        for ult in auras_ativas:
+            ult.desenhar(tela)
 
         if self.heroi_ativo != None:
             self.desenhar_telecinese(tela)
-            self.heroi_ativo.desenhar_acordado(tela,pygame.mouse.get_pos())
+            em_frenesi = any(u.centro.distance_to(self.heroi_ativo.posicao) <= u.raio for u in auras_ativas)
+            if not em_frenesi:
+                self.heroi_ativo.desenhar_acordado(tela, pygame.mouse.get_pos())
+            else:
+                pygame.draw.circle(tela, (255, 255, 255), self.heroi_ativo.posicao, self.heroi_ativo.alcance, 1)
+
         for heroi in self.herois:
             heroi.desenhar(tela)
         for projetil in self.projeteis:
             projetil.desenhar(tela)
         for ult in self.ults:
-            ult.desenhar(tela)
+            if not isinstance(ult, Aura_Frenesi):
+                ult.desenhar(tela)
 
         #o HUD vem por último para ficar por cima de tudo
-        self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
         energia_hud = 1.0 - (self.cooldown_troca / COOLDOWN_TROCA)
         self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
-        self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca)
+        self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca, self.moedas)
+
 
     def desenhar_telecinese(self, tela):
         #linha pontilhada da torre ate o heroi acordado
@@ -262,30 +268,3 @@ class Jogo(CenaBase):
         pygame.draw.rect(tela, BLACK, (x - 1, y - 1, 32, 6))
         pygame.draw.rect(tela, (120, 20, 20), (x, y, 30, 4))
         pygame.draw.rect(tela, (60, 200, 60), (x, y, int(30 * porcentagem), 4))
-
-    def criar_particulas_gelo(self, heroi):
-        for i in range(2):
-            angulo = random.uniform(0, 6.28)
-            distancia = random.uniform(0, heroi.alcance)
-
-            x = heroi.posicao.x + distancia * math.cos(angulo)
-            y = heroi.posicao.y + distancia * math.sin(angulo)
-
-            self.particulas_gelo.append([
-                x, y,
-                random.uniform(-0.5, 0.5),
-                random.uniform(-1.5, -0.3),
-                random.randint(20, 50),
-                random.randint(1, 2)
-            ])
-
-    def desenhar_particulas_gelo(self, tela):
-        for particula in self.particulas_gelo[:]:
-            particula[0] += particula[2]
-            particula[1] += particula[3]
-            particula[4] -= 1
-
-            pygame.draw.circle(tela, (255, 255, 255), (int(particula[0]), int(particula[1])), particula[5])
-
-            if particula[4] <= 0:
-                self.particulas_gelo.remove(particula)

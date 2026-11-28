@@ -28,7 +28,7 @@ WAYPOINTS = [
     (1140, 490),  #porta da torre (fim do caminho)
 ]
 
-VIDA_JOGADOR = 20
+VIDA_JOGADOR = 100
 MOEDAS_INICIAIS = 100
 
 
