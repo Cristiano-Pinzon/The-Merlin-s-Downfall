@@ -17,12 +17,12 @@ from systems.corrupcao import Corrupcao
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
-    "Monstro_Sombrio": ("monstro_sombrio/walking.png", 4),
 }
 
 #sprites de andar por direcao: (pasta com walking_south.png, walking_north.png, walking_east.png, walking_west.png, quantos quadros por arquivo)
 SPRITES_INIMIGOS_DIRECIONAIS = {
     "Goblin": ("goblin/walking", 8),
+    "Monstro_Sombrio": ("monstro_sombrio/walking", 8),
 }
 
 ESCALA_SPRITES = 1.0  #1.0 = tamanho original; números inteiros (1, 2...) deixam o pixel art mais nítido
