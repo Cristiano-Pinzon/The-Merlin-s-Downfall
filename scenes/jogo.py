@@ -62,10 +62,12 @@ def congelar_sprite(sprite):
 
 
 class Jogo(CenaBase):
-    def __init__(self):
+    def __init__(self, mapa_escolhido=None):
         super().__init__()
-        #sorteia o mapa da partida (vila, montanha ou deserto, ficam no mapas.py)
-        self.cenario = CENARIOS[random.choice(list(CENARIOS))]
+        #mapa_escolhido vem da tela de seleção ("vila", "montanha" ou "deserto"), se vier vazio sorteia
+        if mapa_escolhido is None:
+            mapa_escolhido = random.choice(list(CENARIOS))
+        self.cenario = CENARIOS[mapa_escolhido]
         mapa = pygame.image.load(f"{IMAGES_PATH}/{self.cenario['imagem']}").convert()
         self.mapa_original = pygame.transform.scale(mapa, (SCREEN_WIDTH, SCREEN_HEIGHT))
         #o que muda no mapa a cada fase (systems/estacoes.py, milharal.py, casas.py, animais.py e corrupcao.py)

@@ -3,6 +3,7 @@ import pygame
 from constants import *
 from scenes.menu import Menu
 from scenes.jogo import Jogo
+from scenes.selecao_mapa import SelecaoMapa
 from scenes.game_over import GameOver
 from scenes.vitoria import Vitoria
 
@@ -21,11 +22,16 @@ clock = pygame.time.Clock()
 
 
 #pra colocar outra cena precisa importar a classe lá em cima e adicionar um if aqui
-def criar_cena(nome):
+def criar_cena(nome, cena_anterior=None):
     if nome == "menu":
         return Menu()
+    if nome == "selecao_mapa":
+        return SelecaoMapa()
     if nome == "jogo":
-        return Jogo()
+        mapa_escolhido = None  #sem escolha (ex: atalho de teste), o Jogo sorteia
+        if isinstance(cena_anterior, SelecaoMapa):
+            mapa_escolhido = cena_anterior.mapa_escolhido
+        return Jogo(mapa_escolhido)
     if nome == "game_over":
         return GameOver()
     if nome == "vitoria":
@@ -52,6 +58,6 @@ while rodando:
 
     #troca de cena se a cena atual pedir
     if cena_atual.proxima_cena is not None:
-        cena_atual = criar_cena(cena_atual.proxima_cena)
+        cena_atual = criar_cena(cena_atual.proxima_cena, cena_atual)
 
 pygame.quit()
