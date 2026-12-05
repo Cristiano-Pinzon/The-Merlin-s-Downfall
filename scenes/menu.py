@@ -62,9 +62,9 @@ class Menu(CenaBase):
         for evento in eventos:
             #enter também começa o jogo
             if evento.type == pygame.KEYDOWN and evento.key == pygame.K_RETURN:
-                self.proxima_cena = "jogo"
+                self.proxima_cena = "selecao_mapa"
             if self.botoes["Jogar"].clicado(evento):
-                self.proxima_cena = "jogo"
+                self.proxima_cena = "selecao_mapa"
             if self.botoes["Sair"].clicado(evento):
                 #o main.py já fecha o jogo quando recebe QUIT
                 pygame.event.post(pygame.event.Event(pygame.QUIT))
