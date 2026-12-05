@@ -13,7 +13,7 @@ class Vitoria(CenaBase):
         for evento in eventos:
             #enter volta para o menu
             if evento.type == pygame.KEYDOWN and evento.key == pygame.K_RETURN:
-                self.proxima_cena = "menu"
+                self.proxima_cena = "selecao_mapa"
 
     def desenhar(self, tela):
         tela.blit(self.imagem, (0, 0))

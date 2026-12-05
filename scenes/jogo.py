@@ -7,6 +7,7 @@ from systems.fumaca import Fumaca
 from systems.hud_herois import HudHerois
 from classes.Classe_heroi import Arqueira, Feiticeira, Ninja, Clerigo
 from .cena_base import CenaBase
+from systems.progresso import registrar_vitoria, ORDEM
 from classes.Classe_habilidades import Aura_Frenesi
 from mapas import CENARIOS, FASES
 from systems.estacoes import Estacoes
@@ -68,6 +69,7 @@ class Jogo(CenaBase):
         if mapa_escolhido is None:
             mapa_escolhido = random.choice(list(CENARIOS))
         self.cenario = CENARIOS[mapa_escolhido]
+        self.nome_mapa = mapa_escolhido  #o progresso.py precisa do nome pra saber qual mapa foi zerado
         mapa = pygame.image.load(f"{IMAGES_PATH}/{self.cenario['imagem']}").convert()
         self.mapa_original = pygame.transform.scale(mapa, (SCREEN_WIDTH, SCREEN_HEIGHT))
         #o que muda no mapa a cada fase (systems/estacoes.py, milharal.py, casas.py, animais.py e corrupcao.py)
@@ -128,6 +130,14 @@ class Jogo(CenaBase):
         self.nome_fase = fase["nome"]
         self.tempo_aviso = 2.5
 
+    def vencer(self):
+        #zerou o mapa: anota o progresso e escolhe a tela (o último mapa vai pros parabéns)
+        registrar_vitoria(self.nome_mapa)
+        if self.nome_mapa == ORDEM[len(ORDEM) - 1]:
+            self.proxima_cena = "parabens"
+        else:
+            self.proxima_cena = "vitoria"
+
     def trocar_heroi(self, indice):
         escolhido = self.herois[indice]
         if escolhido == self.heroi_ativo:  #apertou o mesmo, volta a ser pedra (sem gastar cooldown)
@@ -148,7 +158,7 @@ class Jogo(CenaBase):
                 #teste: atalhos para checar a troca de cenas.
                 #(o game over de verdade, quando a vida zera, fica no atualizar)
                 if evento.key == pygame.K_v:
-                    self.proxima_cena = "vitoria"
+                    self.vencer()  #teste: faz o mesmo que zerar o mapa
                 elif evento.key == pygame.K_g:
                     self.proxima_cena = "game_over"
                 #1, 2, 3, 4 troca heroi / espaco = ult
@@ -234,7 +244,7 @@ class Jogo(CenaBase):
         #acabou a fase: vai para a próxima ou, se era a última, vitória
         if self.waves.fase_concluida(self.inimigos):
             if self.waves.terminou_partida:
-                self.proxima_cena = "vitoria"
+                self.vencer()
             else:
                 self.waves.rodada()
                 self.carregar_mapa()

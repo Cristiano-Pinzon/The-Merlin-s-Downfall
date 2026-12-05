@@ -3,6 +3,7 @@ import pygame
 from constants import *
 from scenes.menu import Menu
 from scenes.jogo import Jogo
+from scenes.parabens import Parabens
 from scenes.selecao_mapa import SelecaoMapa
 from scenes.game_over import GameOver
 from scenes.vitoria import Vitoria
@@ -36,6 +37,8 @@ def criar_cena(nome, cena_anterior=None):
         return GameOver()
     if nome == "vitoria":
         return Vitoria()
+    if nome == "parabens":
+        return Parabens()
     raise ValueError(f"Cena desconhecida: {nome}")
 
 
