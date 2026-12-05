@@ -15,6 +15,7 @@ from systems.milharal import Milharal
 from systems.casas import Casas
 from systems.animais import Animais
 from systems.corrupcao import Corrupcao
+from systems.transicao import TransicaoFase
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
@@ -79,7 +80,6 @@ class Jogo(CenaBase):
         self.animais = Animais(self.cenario["animais"])
         self.corrupcao = Corrupcao()
         self.hud = Hud()
-        self.fonte_fase = pygame.font.Font(f"{FONTS_PATH}/VT323-Regular.ttf", 64)
 
         #carrega as animações uma vez só, todos os inimigos do mesmo tipo usam os mesmos quadros
         self.animacoes = {}
@@ -107,6 +107,7 @@ class Jogo(CenaBase):
         self.waves = Waves_de_Inimigos(self.cenario["waypoints"])
         self.waves.rodada()  #começa a fase 1
         self.carregar_mapa()
+        self.transicao = TransicaoFase(None, 1, self.nome_fase)
 
         self.hud_herois = HudHerois()
         posicoes = self.cenario["herois"]
@@ -128,7 +129,6 @@ class Jogo(CenaBase):
         self.mapa = self.corrupcao.aplicar(mapa, fase["corrupcao"])
         self.fumaca = Fumaca(chamines)  #só sai fumaça das casas que a corrupção ainda não pegou
         self.nome_fase = fase["nome"]
-        self.tempo_aviso = 2.5
 
     def vencer(self):
         #zerou o mapa: anota o progresso e escolhe a tela (o último mapa vai pros parabéns)
@@ -153,6 +153,8 @@ class Jogo(CenaBase):
         self.cooldown_troca = COOLDOWN_TROCA  #inicia o cooldown ao trocar/despertar
 
     def tratar_eventos(self, eventos):
+        if self.transicao != None:
+            return
         for evento in eventos:
             if evento.type == pygame.KEYDOWN:
                 #teste: atalhos para checar a troca de cenas.
@@ -197,8 +199,14 @@ class Jogo(CenaBase):
 
     def atualizar(self, dt):
         self.tempo_animacao += dt
-        self.tempo_aviso -= dt
         self.fumaca.atualizar(dt)
+
+        #jogo pausado durante a transição de fase
+        if self.transicao != None:
+            self.transicao.atualizar(dt)
+            if self.transicao.acabou:
+                self.transicao = None
+            return
 
         #faz nascer o próximo inimigo da fila, quando der o tempo
         novo_inimigo = self.waves.surgimento_inimigos(dt)
@@ -246,11 +254,17 @@ class Jogo(CenaBase):
             if self.waves.terminou_partida:
                 self.vencer()
             else:
+                mapa_antigo = self.mapa
                 self.waves.rodada()
                 self.carregar_mapa()
+                self.projeteis = []
+                self.transicao = TransicaoFase(mapa_antigo, self.waves.numero_da_fase, self.nome_fase)
 
     def desenhar(self, tela):
-        tela.blit(self.mapa, (0, 0))
+        if self.transicao != None and self.transicao.mostrar_mapa_antigo():
+            tela.blit(self.transicao.mapa_antigo, (0, 0))
+        else:
+            tela.blit(self.mapa, (0, 0))
         self.fumaca.desenhar(tela)
 
         #quadro atual da animação, vai de 0 até o último e volta pro começo
@@ -308,13 +322,8 @@ class Jogo(CenaBase):
         self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
         self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca, self.moedas)
 
-        #nome da fase no começo de cada fase
-        if self.tempo_aviso > 0:
-            texto = f"Fase {self.waves.numero_da_fase} - {self.nome_fase}"
-            sombra = self.fonte_fase.render(texto, False, BLACK)
-            escrito = self.fonte_fase.render(texto, False, (255, 255, 255))
-            tela.blit(sombra, sombra.get_rect(center=(SCREEN_WIDTH // 2 + 3, 123)))
-            tela.blit(escrito, escrito.get_rect(center=(SCREEN_WIDTH // 2, 120)))
+        if self.transicao != None:
+            self.transicao.desenhar(tela)
 
 
     def desenhar_telecinese(self, tela):
