@@ -55,7 +55,7 @@ class Inimigo():
     def congelar(self, tempo):
         self.tempo_congelado = tempo
         
-class Goblin(Inimigo): # RAPIDO E FRACO (RECOMPENSA IGUAL A DO MONSTRO SOMBRIO)
+class Goblin(Inimigo): # RAPIDO E FRACO
     def __init__(self, waypoints):
         super().__init__(waypoints,50,100,20,25) # VALORES DE REFERENCIA PARA AS OUTRAS SUBCLASSES, PROVAVELMENTE SERAO ALTERADOS
 
@@ -67,9 +67,9 @@ class Goblin(Inimigo): # RAPIDO E FRACO (RECOMPENSA IGUAL A DO MONSTRO SOMBRIO)
         return vida_atual_jogador
         
 
-class Monstro_Sombrio(Inimigo): # LENTO E FORTE (RECOMPENSA IGUAL A DO GOBLIN)
+class Monstro_Sombrio(Inimigo): # LENTO E FORTE (RECOMPENSA MAIOR QUE A DO GOBLIN)
     def __init__(self, waypoints):
-        super().__init__(waypoints,50,50,45,50)
+        super().__init__(waypoints,100,50,45,50) # vida 100 (o dobro do Goblin), porque e lento e forte
 
     def dano_recebido_pelo_inimigo(self,dano_heroi): # Criar o dano de cada heroi e ir alterando
         self.vida_atual = max(0,self.vida_atual - dano_heroi)# chega ate 0 no maximo
@@ -80,7 +80,7 @@ class Monstro_Sombrio(Inimigo): # LENTO E FORTE (RECOMPENSA IGUAL A DO GOBLIN)
 
 class Chefe_Da_Fase(Inimigo): # RAPIDO E FORTE (RECOMPENSA ALTA):
     def __init__(self, waypoints):
-        super().__init__(waypoints, 150,100, 250,100)
+        super().__init__(waypoints, 250,100, 250,50) # forca 50: chegar na torre tira metade da vida, nao derrota imediata
 
     def dano_recebido_pelo_inimigo(self,dano_heroi): # Criar o dano de cada heroi e ir alterando
         self.vida_atual = max(0,self.vida_atual - dano_heroi)
@@ -92,7 +92,7 @@ class Chefe_Da_Fase(Inimigo): # RAPIDO E FORTE (RECOMPENSA ALTA):
 
 class Merlin(Inimigo):
     def __init__(self, waypoints):
-        super().__init__(waypoints, 300, 25, 400, 200)
+        super().__init__(waypoints, 800, 25, 400, 200)
 
 
     def dano_recebido_pelo_inimigo(self,dano_heroi): # Criar o dano de cada heroi e ir alterando

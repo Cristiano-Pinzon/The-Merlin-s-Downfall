@@ -179,7 +179,7 @@ class Jogo(CenaBase):
                         ult = self.heroi_ativo.usar_ult(self.herois)
                         if ult != None:
                             self.ults.append(ult)
-                            self.vida_jogador = min(VIDA_JOGADOR, self.vida_jogador + 1)
+                            self.vida_jogador = min(VIDA_JOGADOR, self.vida_jogador + 10)
                     else:
                         ult = self.heroi_ativo.usar_ult(pygame.mouse.get_pos())
                         if ult != None:
