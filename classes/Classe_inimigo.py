@@ -78,7 +78,7 @@ class Monstro_Sombrio(Inimigo): # LENTO E FORTE (RECOMPENSA MAIOR QUE A DO GOBLI
         vida_atual_jogador = vida_jogador - self.forca  
         return vida_atual_jogador
 
-class Chefe_Da_Fase(Inimigo): # RAPIDO E FORTE (RECOMPENSA ALTA):
+class Rei_Goblin(Inimigo): # RAPIDO E FORTE (RECOMPENSA ALTA):
     def __init__(self, waypoints):
         super().__init__(waypoints, 250,100, 250,50) # forca 50: chegar na torre tira metade da vida, nao derrota imediata
 

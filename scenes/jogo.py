@@ -25,6 +25,7 @@ SPRITES_INIMIGOS = {
 SPRITES_INIMIGOS_DIRECIONAIS = {
     "Goblin": ("goblin/walking", 8),
     "Monstro_Sombrio": ("monstro_sombrio/walking", 8),
+    "Rei_Goblin": ("rei_goblin/walking",8),
 }
 
 ESCALA_SPRITES = 1.0  #1.0 = tamanho original; números inteiros (1, 2...) deixam o pixel art mais nítido
@@ -94,8 +95,9 @@ class Jogo(CenaBase):
         for tipo, (pasta, quantidade_quadros) in SPRITES_INIMIGOS_DIRECIONAIS.items():
             self.animacoes_direcionais[tipo] = {}
             self.animacoes_direcionais_congeladas[tipo] = {}
+            escala = 1.4 if tipo == "Rei_Goblin" else ESCALA_SPRITES #escala diferente pro rei
             for direcao in ("south", "north", "east", "west"):
-                quadros = carregar_animacao(f"{pasta}/walking_{direcao}.png", quantidade_quadros, ESCALA_SPRITES)
+                quadros = carregar_animacao(f"{pasta}/walking_{direcao}.png", quantidade_quadros, escala)
                 self.animacoes_direcionais[tipo][direcao] = quadros
                 self.animacoes_direcionais_congeladas[tipo][direcao] = [congelar_sprite(q) for q in quadros]
 
