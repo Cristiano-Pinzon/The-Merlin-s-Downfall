@@ -118,6 +118,8 @@ class Jogo(CenaBase):
         self.cooldown_troca = 0.0  #0.0 = troca pronta para usar
         self.projeteis = []
         self.ults = []
+        self.pausado = False
+        self.imagem_pausa = pygame.image.load(f"{IMAGES_PATH}/scenes/pausa.png").convert_alpha()
 
     def carregar_mapa(self):
         #monta o mapa da fase atual: estação, milho, casas, animais e por último a corrupção por cima
@@ -155,7 +157,14 @@ class Jogo(CenaBase):
         self.cooldown_troca = COOLDOWN_TROCA  #inicia o cooldown ao trocar/despertar
 
     def tratar_eventos(self, eventos):
-        if self.transicao != None:
+    #ESC pausa e continua, M volta pro menu quando está pausado
+        for evento in eventos:
+            if evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_ESCAPE:
+                    self.pausado = not self.pausado
+                elif evento.key == pygame.K_m and self.pausado:
+                    self.proxima_cena = "menu"
+        if self.pausado or self.transicao != None:
             return
         for evento in eventos:
             if evento.type == pygame.KEYDOWN:
@@ -200,6 +209,8 @@ class Jogo(CenaBase):
                         self.trocar_heroi(i)
 
     def atualizar(self, dt):
+        if self.pausado:
+            return
         self.tempo_animacao += dt
         self.fumaca.atualizar(dt)
 
@@ -326,6 +337,9 @@ class Jogo(CenaBase):
 
         if self.transicao != None:
             self.transicao.desenhar(tela)
+        
+        if self.pausado:
+            tela.blit(self.imagem_pausa, (0, 0))
 
 
     def desenhar_telecinese(self, tela):
