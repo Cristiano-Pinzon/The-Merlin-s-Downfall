@@ -5,6 +5,7 @@ from scenes.menu import Menu
 from scenes.jogo import Jogo
 from scenes.parabens import Parabens
 from scenes.selecao_mapa import SelecaoMapa
+from scenes.como_jogar import ComoJogar
 from scenes.game_over import GameOver
 from scenes.vitoria import Vitoria
 
@@ -28,6 +29,8 @@ def criar_cena(nome, cena_anterior=None):
         return Menu()
     if nome == "selecao_mapa":
         return SelecaoMapa()
+    if nome == "como_jogar":
+        return ComoJogar()
     if nome == "jogo":
         mapa_escolhido = None  #sem escolha (ex: atalho de teste), o Jogo sorteia
         if isinstance(cena_anterior, SelecaoMapa):
