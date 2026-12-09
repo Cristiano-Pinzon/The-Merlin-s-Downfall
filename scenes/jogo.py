@@ -26,6 +26,7 @@ SPRITES_INIMIGOS_DIRECIONAIS = {
     "Goblin": ("goblin/walking", 8),
     "Monstro_Sombrio": ("monstro_sombrio/walking", 8),
     "Rei_Goblin": ("rei_goblin/walking",8),
+    "Merlin": ("merlin/walking", 8),
 }
 
 ESCALA_SPRITES = 1.0  #1.0 = tamanho original; números inteiros (1, 2...) deixam o pixel art mais nítido
@@ -34,7 +35,6 @@ TEMPO_POR_QUADRO = 0.15  #segundos que cada quadro da animação fica na tela
 #provisório: quem ainda não tem sprite é desenhado como um círculo (cor, raio)
 CIRCULOS_INIMIGOS = {
     "Chefe_Da_Fase": ((220, 50, 50), 18),
-    "Merlin": ((50, 120, 255), 24),
 }
 
 COOLDOWN_TROCA = 5.0  #segundos de espera para trocar de heroi novamente
@@ -168,14 +168,8 @@ class Jogo(CenaBase):
             return
         for evento in eventos:
             if evento.type == pygame.KEYDOWN:
-                #teste: atalhos para checar a troca de cenas.
-                #(o game over de verdade, quando a vida zera, fica no atualizar)
-                if evento.key == pygame.K_v:
-                    self.vencer()  #teste: faz o mesmo que zerar o mapa
-                elif evento.key == pygame.K_g:
-                    self.proxima_cena = "game_over"
                 #1, 2, 3, 4 troca heroi / espaco = ult
-                elif evento.key == pygame.K_1:
+                if evento.key == pygame.K_1:
                     self.trocar_heroi(0)
                 elif evento.key == pygame.K_2:
                     self.trocar_heroi(1)
