@@ -79,7 +79,7 @@ class Heroi():
 
         return frames
 
-    def mover(self, teclas, tempo_por_frame):
+    def mover(self, teclas, tempo_por_frame, colisao=None):
         movimento = pygame.Vector2(0, 0)
         if teclas[pygame.K_w] == True:
             movimento.y -= 1
@@ -96,8 +96,11 @@ class Heroi():
 
         if movimento.length() > 0:
             self.andando = True
-            self.posicao += movimento.normalize() * self.velocidade * tempo_por_frame # normalize senao na diagonal anda mais rapido
-            
+            nova_posicao = self.posicao + movimento.normalize() * self.velocidade * tempo_por_frame
+            if colisao != None:
+                nova_posicao = colisao.mover(self.posicao, nova_posicao)
+            self.posicao = nova_posicao
+
             # Avanca o frame da animacao usando o tempo_por_frame (dt)
             self.tempo_animacao += self.velocidade_animacao * tempo_por_frame
             frames = self.imagens_andando[self.direcao]

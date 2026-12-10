@@ -113,3 +113,20 @@ class Animais:
                 etapa = min(fases_corrompido, len(self.etapas_ovelha) - 1)
                 self.etapas_ovelha[etapa](novo, x, y, virado)
         return novo
+
+    def caixas(self, corrupcoes):
+        #retângulos dos bichos que bloqueiam o herói: só o camelo, e só enquanto a corrupção não passou por ele
+        caixas = []
+        for tipo, x, y, virado in self.animais:
+            fases_corrompido = 0
+            for alcance in corrupcoes:
+                if alcance > 0 and x * TAMANHO_PIXEL < alcance:
+                    fases_corrompido += 1
+            if tipo == "camelo" and fases_corrompido == 0:
+                #a cabeça e o rabo trocam de lado conforme pra onde ele olha
+                if virado == 1:
+                    esquerda, largura = x - 12, 29
+                else:
+                    esquerda, largura = x - 16, 27
+                caixas.append(pygame.Rect(esquerda * TAMANHO_PIXEL, (y - 23) * TAMANHO_PIXEL, largura * TAMANHO_PIXEL, 24 * TAMANHO_PIXEL))
+        return caixas

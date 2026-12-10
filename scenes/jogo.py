@@ -16,6 +16,7 @@ from systems.casas import Casas
 from systems.animais import Animais
 from systems.corrupcao import Corrupcao
 from systems.transicao import TransicaoFase
+from systems.colisao import Colisao
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
@@ -80,6 +81,8 @@ class Jogo(CenaBase):
         self.casas = Casas(self.cenario["casas"])
         self.animais = Animais(self.cenario["animais"])
         self.corrupcao = Corrupcao()
+        self.colisao = Colisao(self.cenario["limites"], self.cenario["obstaculos"])
+        self.mostrar_colisao = False  #F1 liga e desliga o desenho das caixas de colisão
         self.hud = Hud()
 
         #carrega as animações uma vez só, todos os inimigos do mesmo tipo usam os mesmos quadros
@@ -130,6 +133,7 @@ class Jogo(CenaBase):
         mapa, chamines = self.casas.corromper(mapa, fase["corrupcao"])
         corrupcoes = [FASES[i]["corrupcao"] for i in range(1, numero + 1)]  #as ovelhas apodrecem fase a fase
         mapa = self.animais.desenhar(mapa, corrupcoes)
+        self.colisao.atualizar_animais(self.animais.caixas(corrupcoes))  #camelo some com a corrupção, a colisão dele também
         self.mapa = self.corrupcao.aplicar(mapa, fase["corrupcao"])
         self.fumaca = Fumaca(chamines)  #só sai fumaça das casas que a corrupção ainda não pegou
         self.nome_fase = fase["nome"]
@@ -164,6 +168,8 @@ class Jogo(CenaBase):
                     self.pausado = not self.pausado
                 elif evento.key == pygame.K_m and self.pausado:
                     self.proxima_cena = "menu"
+                elif evento.key == pygame.K_F1:
+                    self.mostrar_colisao = not self.mostrar_colisao
         if self.pausado or self.transicao != None:
             return
         for evento in eventos:
@@ -228,7 +234,7 @@ class Jogo(CenaBase):
 
         #herois: so o acordado anda, todo mundo atira no inimigo mais adiantado
         if self.heroi_ativo != None:
-            self.heroi_ativo.mover(pygame.key.get_pressed(), dt)
+            self.heroi_ativo.mover(pygame.key.get_pressed(), dt, self.colisao)
         for heroi in self.herois:
             heroi.encontrar_alvo(self.inimigos)
             projetil = heroi.atacar(dt)
@@ -323,6 +329,9 @@ class Jogo(CenaBase):
         for ult in self.ults:
             if not isinstance(ult, Aura_Frenesi):
                 ult.desenhar(tela)
+
+        if self.mostrar_colisao == True:
+            self.colisao.desenhar_debug(tela, self.herois)
 
         #o HUD vem por último para ficar por cima de tudo
         energia_hud = 1.0 - (self.cooldown_troca / COOLDOWN_TROCA)
