@@ -8,6 +8,7 @@ from scenes.selecao_mapa import SelecaoMapa
 from scenes.como_jogar import ComoJogar
 from scenes.game_over import GameOver
 from scenes.vitoria import Vitoria
+from scenes.creditos import Creditos
 
 #no windows com zoom de 125%/150% a janela fica maior que a tela
 if sys.platform == "win32":
@@ -31,6 +32,8 @@ def criar_cena(nome, cena_anterior=None):
         return SelecaoMapa()
     if nome == "como_jogar":
         return ComoJogar()
+    if nome == "creditos":
+        return Creditos()
     if nome == "jogo":
         mapa_escolhido = None  #sem escolha (ex: atalho de teste), o Jogo sorteia
         if isinstance(cena_anterior, SelecaoMapa):

@@ -70,7 +70,8 @@ class Menu(CenaBase):
             if self.botoes["Sair"].clicado(evento):
                 #o main.py já fecha o jogo quando recebe QUIT
                 pygame.event.post(pygame.event.Event(pygame.QUIT))
-            #TODO: tela de Créditos (usar self.botao_voltar)
+            if self.botoes["Creditos"].clicado(evento):
+                self.proxima_cena = "creditos"
 
     def desenhar(self, tela):
         tela.blit(self.fundo, (0, 0))
