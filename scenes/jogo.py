@@ -17,6 +17,7 @@ from systems.animais import Animais
 from systems.corrupcao import Corrupcao
 from systems.transicao import TransicaoFase
 from systems.colisao import Colisao
+from systems.sons import Sons
 
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
@@ -121,6 +122,7 @@ class Jogo(CenaBase):
         self.cooldown_troca = 0.0  #0.0 = troca pronta para usar
         self.projeteis = []
         self.ults = []
+        self.sons = Sons()
         self.pausado = False
         self.imagem_pausa = pygame.image.load(f"{IMAGES_PATH}/scenes/pausa.png").convert_alpha()
 
@@ -140,6 +142,7 @@ class Jogo(CenaBase):
 
     def vencer(self):
         #zerou o mapa: anota o progresso e escolhe a tela (o último mapa vai pros parabéns)
+        self.sons.tocar("vitoria")
         registrar_vitoria(self.nome_mapa)
         if self.nome_mapa == ORDEM[len(ORDEM) - 1]:
             self.proxima_cena = "parabens"
@@ -158,6 +161,7 @@ class Jogo(CenaBase):
             self.heroi_ativo.petrificado = True  #o anterior vira pedra onde ta
         escolhido.petrificado = False
         self.heroi_ativo = escolhido
+        self.sons.tocar("heroi_desperta")
         self.cooldown_troca = COOLDOWN_TROCA  #inicia o cooldown ao trocar/despertar
 
     def tratar_eventos(self, eventos):
@@ -188,15 +192,18 @@ class Jogo(CenaBase):
                         ult = self.heroi_ativo.usar_ult(self.inimigos)
                         if ult != None:
                             self.ults.append(ult)
+                            self.sons.tocar_ult(ult)
                     elif isinstance(self.heroi_ativo, Clerigo):
                         ult = self.heroi_ativo.usar_ult(self.herois)
                         if ult != None:
                             self.ults.append(ult)
+                            self.sons.tocar_ult(ult)
                             self.vida_jogador = min(VIDA_JOGADOR, self.vida_jogador + 10)
                     else:
                         ult = self.heroi_ativo.usar_ult(pygame.mouse.get_pos())
                         if ult != None:
                             self.ults.append(ult)
+                            self.sons.tocar_ult(ult)
             #clique na carta ou na estatua tambem troca
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 for i in range(len(self.herois)):
@@ -205,6 +212,7 @@ class Jogo(CenaBase):
                         if custo is not None and self.moedas >= custo:
                             self.moedas -= custo
                             self.herois[i].evoluir()
+                            self.sons.tocar("upgrade")
                     elif self.hud_herois.posicao_carta(i).collidepoint(evento.pos) or self.herois[i].posicao.distance_to(evento.pos) <= 32:
                         self.trocar_heroi(i)
 
@@ -231,6 +239,7 @@ class Jogo(CenaBase):
             inimigo.mudar_posicao_inimigo(dt)
             if inimigo.fim:
                 self.vida_jogador = max(0, inimigo.dano_causado_pelo_inimigo(self.vida_jogador))
+                self.sons.tocar("dano_torre")
 
         #herois: so o acordado anda, todo mundo atira no inimigo mais adiantado
         if self.heroi_ativo != None:
@@ -240,6 +249,7 @@ class Jogo(CenaBase):
             projetil = heroi.atacar(dt)
             if projetil != None:
                 self.projeteis.append(projetil)
+                self.sons.tocar_projetil(projetil)
         for projetil in self.projeteis:
             projetil.mover(dt)
         self.projeteis = [p for p in self.projeteis if not p.acabou]
@@ -254,11 +264,14 @@ class Jogo(CenaBase):
         for inimigo in self.inimigos:
             if not inimigo.esta_vivo():
                 self.moedas += inimigo.recompensa
+                self.sons.tocar("inimigo_morre")
+                self.sons.tocar("moeda")
 
         #tira do mapa quem chegou no fim ou morreu
         self.inimigos = [i for i in self.inimigos if not i.fim and i.esta_vivo()]
 
         if self.vida_jogador <= 0:
+            self.sons.tocar("game_over")
             self.proxima_cena = "game_over"
             return
 
