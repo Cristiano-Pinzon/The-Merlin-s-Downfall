@@ -225,7 +225,7 @@ class Ninja(Heroi):
             self.direcao = "east" if direcao_alvo.x > 0 else "west"
         else:
             self.direcao = "south" if direcao_alvo.y > 0 else "north"
-        return Projetil(self.posicao, self.alvo, self.dano * 1.5, 0, "corte")
+        return Projetil(self.posicao, self.alvo, self.dano * 1.0, 0, "corte")
 
     def usar_ult(self, inimigos):
         if self.cronometro_ult > 0:
@@ -253,8 +253,8 @@ class Ninja(Heroi):
 
 class Clerigo(Heroi):
     def __init__(self, posicao, nome="Aurelian"):
-        # Velocidade media (150), maior alcance do time (190), dano moderado (14) e recarga (1.1s)
-        super().__init__(nome, "o Clérigo", posicao, "assets/images/herois/clérigo", 150, 190, 14, 1.1, "Aura de Frenesi", 18)
+        # Velocidade media (150), maior alcance do time (190), dano moderado (18) e recarga (1.1s)
+        super().__init__(nome, "o Clérigo", posicao, "assets/images/herois/clérigo", 150, 190, 18, 1.1, "Aura de Frenesi", 18)
 
     def atacar(self, tempo_por_frame):
         self.cronometro -= tempo_por_frame
