@@ -155,7 +155,7 @@ class Heroi():
 
 
 class Arqueira(Heroi): # LONGO ALCANCE, DANO MEDIO
-    def __init__(self, posicao, nome="Finn"):
+    def __init__(self, posicao, nome="Robin Rude"):
         super().__init__(nome, "o Arqueiro", posicao, "assets/images/herois/archer", 140, 150, 20, 1.0, "Chuva de Flechas", 15) # VALORES DE REFERENCIA, PROVAVELMENTE SERAO ALTERADOS
 
     def usar_ult(self, posicao_mouse):
@@ -165,7 +165,7 @@ class Arqueira(Heroi): # LONGO ALCANCE, DANO MEDIO
         return Chuva_De_Flechas(posicao_mouse, 70, self.dano * 0.75)
 
 class Feiticeira(Heroi):
-    def __init__(self, posicao, nome="Lyra"):
+    def __init__(self, posicao, nome="Elsa"):
         super().__init__(nome, "a Feiticeira", posicao, "assets/images/herois/lyra", 140, 180, 20, 1.0, "Onda Congelante", 15)
 
     def atacar(self, tempo_por_frame):
@@ -252,7 +252,7 @@ class Ninja(Heroi):
         pygame.draw.ellipse(tela, (90, 220, 230), (int(self.posicao.x) - 20, int(self.posicao.y) + 18, 40, 16), 2)
 
 class Clerigo(Heroi):
-    def __init__(self, posicao, nome="Aurelian"):
+    def __init__(self, posicao, nome="Bastião"):
         # Velocidade media (150), maior alcance do time (190), dano moderado (18) e recarga (1.1s)
         super().__init__(nome, "o Clérigo", posicao, "assets/images/herois/clérigo", 150, 190, 18, 1.1, "Aura de Frenesi", 18)
 

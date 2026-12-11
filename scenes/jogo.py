@@ -6,6 +6,7 @@ from classes.Waves_de_inimigos import Waves_de_Inimigos, Fases
 from systems.hud import Hud
 from systems.fumaca import Fumaca
 from systems.hud_herois import HudHerois
+from systems.painel_upgrade import PainelUpgrade
 from classes.Classe_heroi import Arqueira, Feiticeira, Ninja, Clerigo
 from .cena_base import CenaBase
 from systems.progresso import registrar_vitoria, ORDEM
@@ -130,8 +131,9 @@ class Jogo(CenaBase):
         self.transicao = TransicaoFase(None, 1, self.nome_fase)
 
         self.hud_herois = HudHerois()
+        self.painel_upgrade = PainelUpgrade()
         posicoes = self.cenario["herois"]
-        self.herois = [Arqueira(posicoes[0], "Arthur"), Feiticeira(posicoes[1], "Lyra"), Ninja(posicoes[2], "Jackie Chan"), Clerigo(posicoes[3], "Aurelian")]
+        self.herois = [Arqueira(posicoes[0], "Robin Rude"), Feiticeira(posicoes[1], "Elsa"), Ninja(posicoes[2], "Jackie Chan"), Clerigo(posicoes[3], "Bastião")]
         self.heroi_ativo = None
         self.cooldown_troca = 0.0  #0.0 = troca pronta para usar
         self.projeteis = []
@@ -246,7 +248,10 @@ class Jogo(CenaBase):
                         custo = self.herois[i].custo_upgrade()
                         if custo is not None and self.moedas >= custo:
                             self.moedas -= custo
-                            self.herois[i].evoluir()
+                            heroi = self.herois[i]
+                            antes = (heroi.nivel_upgrade, heroi.dano, heroi.tempo_recarga, heroi.velocidade)
+                            heroi.evoluir()
+                            self.painel_upgrade.mostrar(heroi, antes)
                             self.sons.tocar("upgrade")
                     elif self.hud_herois.posicao_carta(i).collidepoint(evento.pos) or self.herois[i].posicao.distance_to(evento.pos) <= 32:
                         self.trocar_heroi(i)
@@ -255,6 +260,7 @@ class Jogo(CenaBase):
         if self.pausado:
             return
         self.tempo_animacao += dt
+        self.painel_upgrade.atualizar(dt)
         self.fumaca.atualizar(dt)
         vidas_antes = [(i, i.vida_atual) for i in self.inimigos]
         #jogo pausado durante a transição de fase
@@ -421,6 +427,7 @@ class Jogo(CenaBase):
         energia_hud = 1.0 - (self.cooldown_troca / COOLDOWN_TROCA)
         self.hud.desenhar(tela, self.vida_jogador, self.moedas, self.waves.numero_da_fase, len(Fases))
         self.hud_herois.desenhar(tela, self.herois, self.heroi_ativo, energia_hud, self.cooldown_troca, self.moedas)
+        self.painel_upgrade.desenhar(tela)
 
         if self.transicao != None:
             self.transicao.desenhar(tela)
