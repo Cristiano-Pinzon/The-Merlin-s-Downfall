@@ -1,6 +1,6 @@
-import math
 import random
 import pygame
+import math
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, IMAGES_PATH, FONTS_PATH, VIDA_JOGADOR, MOEDAS_INICIAIS, BLACK
 from classes.Waves_de_inimigos import Waves_de_Inimigos, Fases
 from systems.hud import Hud
@@ -129,6 +129,11 @@ class Jogo(CenaBase):
         self.monstro_caindo = None
         self.carregar_mapa()
         self.transicao = TransicaoFase(None, 1, self.nome_fase)
+
+        self.sprite_feiticeiro = pygame.image.load(f"{IMAGES_PATH}/feiticeiro/parado.png").convert_alpha()
+        #feiticeiro parado ao lado do caminho; a telecinese sai da ponta do cajado dele
+        self.rect_feiticeiro = self.sprite_feiticeiro.get_rect(midbottom=self.cenario["feiticeiro"])
+        self.ponta_cajado = pygame.Vector2(self.rect_feiticeiro.topleft) + self.achar_ponta_cajado()
 
         self.hud_herois = HudHerois()
         self.painel_upgrade = PainelUpgrade()
@@ -396,6 +401,7 @@ class Jogo(CenaBase):
                 heroi.posicao = posicao  #volta pro lugar
             else:
                 heroi.desenhar(tela)
+        self.desenhar_feiticeiro(tela)
         if self.heroi_ativo != None and self.animacao_final == None:
             self.desenhar_telecinese(tela)
             em_frenesi = any(u.centro.distance_to(self.heroi_ativo.posicao) <= u.raio for u in auras_ativas)
@@ -456,9 +462,30 @@ class Jogo(CenaBase):
         quadro = self.animacoes_direcionais[type(monstro).__name__][monstro.direcao][0]
         self.desenhar_caido(tela, quadro, monstro.posicao)
 
+    def achar_ponta_cajado(self):
+        #procura o cristal azul claro do cajado: pixels azuis mais altos do sprite
+        sprite = self.sprite_feiticeiro
+        azuis = []
+        for x in range(sprite.get_width()):
+            for y in range(sprite.get_height()):
+                r, g, b, a = sprite.get_at((x, y))
+                if a > 200 and b >= 200 and g >= 170 and b > r + 40:
+                    azuis.append((x, y))
+        if not azuis:  #não achou: usa o topo do sprite
+            return pygame.Vector2(sprite.get_width() / 2, 0)
+        topo = min(y for x, y in azuis)
+        cristal = [(x, y) for x, y in azuis if y <= topo + 8]
+        x = sum(p[0] for p in cristal) / len(cristal)
+        y = sum(p[1] for p in cristal) / len(cristal)
+        return pygame.Vector2(x, y)
+
+    def desenhar_feiticeiro(self, tela):
+        #feiticeiro parado ao lado do caminho
+        tela.blit(self.sprite_feiticeiro, self.rect_feiticeiro)
+
     def desenhar_telecinese(self, tela):
         #linha pontilhada da torre ate o heroi acordado
-        inicio = pygame.Vector2(self.cenario["torre"])
+        inicio = pygame.Vector2(self.ponta_cajado)
         distancia = inicio.distance_to(self.heroi_ativo.posicao)
         if distancia == 0:
             return

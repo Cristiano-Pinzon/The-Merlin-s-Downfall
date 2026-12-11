@@ -3,7 +3,8 @@ from constants import WAYPOINTS
 #os 3 mapas do jogo, o jogo.py sorteia um quando a partida começa
 #waypoints: caminho dos inimigos (o primeiro é o portal e o último a porta da torre)
 #herois: onde cada herói começa como estátua (fora do caminho)
-#torre: de onde sai a linha da telecinese
+#torre: ponto de referência da torre (porta)
+#feiticeiro: onde ficam os pés do feiticeiro (ao lado do caminho). A telecinese sai do cajado dele
 #areia: se as estações também pintam a areia (só o deserto)
 #casas: x do meio, janelas (x, y, largura, altura) e chaminé de cada casa
 #milho: pontos da borda de cada plantação
@@ -14,6 +15,7 @@ CENARIOS = {
         "waypoints": WAYPOINTS,  #o caminho da vila fica no constants.py
         "herois": [(450, 420), (750, 420), (1010, 380), (600, 320)],
         "torre": (1140, 490),
+        "feiticeiro": (1200, 525),
         "areia": False,
         "casas": [
             {"x": 617, "janelas": [(583, 148, 14, 11), (636, 148, 15, 11)], "chamine": (638, 68)},
@@ -45,6 +47,7 @@ CENARIOS = {
         "waypoints": [(70, 270), (420, 270), (420, 480), (180, 480), (180, 640), (700, 640), (700, 340), (1000, 340), (1000, 610), (1170, 610), (1170, 520)],
         "herois": [(300, 375), (850, 440), (450, 580), (560, 320)],
         "torre": (1170, 515),
+        "feiticeiro": (1245, 550),
         "areia": False,
         "casas": [
             {"x": 628, "janelas": [(610, 250, 8, 6), (640, 250, 8, 6), (628, 234, 2, 2)], "chamine": (644, 216)},
@@ -74,6 +77,7 @@ CENARIOS = {
         "waypoints": [(70, 620), (260, 620), (260, 250), (560, 250), (560, 560), (860, 560), (860, 640), (1160, 640), (1160, 540)],
         "herois": [(410, 410), (710, 470), (1010, 520), (1010, 330)],
         "torre": (1160, 535),
+        "feiticeiro": (1240, 585),
         "areia": True,
         "limites": (0, 60, 1275, 710),
         "obstaculos": [

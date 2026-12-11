@@ -17,7 +17,14 @@ if sys.platform == "win32":
 
 pygame.init()
 
-tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+#SCALED escala o jogo (1312x810) para o tamanho da tela mantendo a proporção
+#e já converte a posição do mouse, então as cenas não precisam mudar.
+#Troque COMECAR_EM_TELA_CHEIA para False se quiser abrir em janela (F11 alterna).
+COMECAR_EM_TELA_CHEIA = True
+flags = pygame.SCALED
+if COMECAR_EM_TELA_CHEIA:
+    flags |= pygame.FULLSCREEN
+tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags)
 pygame.display.set_caption("The Merlin's Downfall")
 pygame.display.set_icon(pygame.image.load(f"{IMAGES_PATH}/game_icon.jpg"))
 
@@ -59,6 +66,8 @@ while rodando:
     for evento in eventos:
         if evento.type == pygame.QUIT:
             rodando = False
+        elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
+            pygame.display.toggle_fullscreen()  #F11 alterna tela cheia/janela
 
     cena_atual.tratar_eventos(eventos)
     cena_atual.atualizar(dt)
