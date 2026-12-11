@@ -18,6 +18,7 @@ from systems.corrupcao import Corrupcao
 from systems.transicao import TransicaoFase
 from systems.colisao import Colisao
 from systems.dano_flutuante import DanosFlutuantes
+from systems.sons import Sons
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
 }
@@ -238,7 +239,9 @@ class Jogo(CenaBase):
         for inimigo in self.inimigos:
             inimigo.mudar_posicao_inimigo(dt)
             if inimigo.fim:
+                vida_antes_torre = self.vida_jogador
                 self.vida_jogador = max(0, inimigo.dano_causado_pelo_inimigo(self.vida_jogador))
+                self.danos.adicionar(inimigo.posicao[0], inimigo.posicao[1] - 40, round(vida_antes_torre - self.vida_jogador))
                 self.sons.tocar("dano_torre")
 
         #herois: so o acordado anda, todo mundo atira no inimigo mais adiantado
