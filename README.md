@@ -15,9 +15,9 @@ O Merlin foi possuído por uma entidade sombria (a Perna Cabeluda) e começou a 
 - Cristiano de Lucena Pinzon (clp2)
 - Gabriel Francisco dos Santos Nascimento (gfsn)
 - Jerfeson Barbosa de Lima Ferreira Dutra (jblfd)
-- Vinicius Athayde de Andrade Goes Cavalcanti (vaagc)
-- Rennan Gabriel Eloi da Silva (rges)
 - João Gabriel Gomes de Barros (jggb)
+- Rennan Gabriel Eloi da Silva (rges)
+- Vinicius Athayde de Andrade Goes Cavalcanti (vaagc)
 
 ## Como rodar
 
