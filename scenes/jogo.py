@@ -17,8 +17,8 @@ from systems.animais import Animais
 from systems.corrupcao import Corrupcao
 from systems.transicao import TransicaoFase
 from systems.colisao import Colisao
+from systems.dano_flutuante import DanosFlutuantes
 from systems.sons import Sons
-
 #sprites de andar de cada inimigo: (arquivo com os quadros lado a lado, quantos quadros tem)
 SPRITES_INIMIGOS = {
 }
@@ -82,6 +82,7 @@ class Jogo(CenaBase):
         self.casas = Casas(self.cenario["casas"])
         self.animais = Animais(self.cenario["animais"])
         self.corrupcao = Corrupcao()
+        self.danos = DanosFlutuantes()
         self.colisao = Colisao(self.cenario["limites"], self.cenario["obstaculos"])
         self.mostrar_colisao = False  #F1 liga e desliga o desenho das caixas de colisão
         self.hud = Hud()
@@ -221,7 +222,7 @@ class Jogo(CenaBase):
             return
         self.tempo_animacao += dt
         self.fumaca.atualizar(dt)
-
+        vidas_antes = [(i, i.vida_atual) for i in self.inimigos]
         #jogo pausado durante a transição de fase
         if self.transicao != None:
             self.transicao.atualizar(dt)
@@ -238,7 +239,9 @@ class Jogo(CenaBase):
         for inimigo in self.inimigos:
             inimigo.mudar_posicao_inimigo(dt)
             if inimigo.fim:
+                vida_antes_torre = self.vida_jogador
                 self.vida_jogador = max(0, inimigo.dano_causado_pelo_inimigo(self.vida_jogador))
+                self.danos.adicionar(inimigo.posicao[0], inimigo.posicao[1] - 40, round(vida_antes_torre - self.vida_jogador))
                 self.sons.tocar("dano_torre")
 
         #herois: so o acordado anda, todo mundo atira no inimigo mais adiantado
@@ -259,7 +262,11 @@ class Jogo(CenaBase):
 
         if self.cooldown_troca > 0:
             self.cooldown_troca = max(0.0, self.cooldown_troca - dt)
-
+        for inimigo, vida_antes in vidas_antes:
+            dano = vida_antes - inimigo.vida_atual
+            if dano > 0:
+                self.danos.adicionar(inimigo.posicao[0], inimigo.posicao[1] - 40, round(dano))
+        self.danos.atualizar(dt)
         #quem morreu dá moedas para o jogador
         for inimigo in self.inimigos:
             if not inimigo.esta_vivo():
@@ -297,6 +304,7 @@ class Jogo(CenaBase):
         indice_quadro = int(self.tempo_animacao / TEMPO_POR_QUADRO)
 
         for inimigo in self.inimigos:
+            self.danos.desenhar(tela)
             tipo = type(inimigo).__name__
             congelado = inimigo.tempo_congelado > 0
 
