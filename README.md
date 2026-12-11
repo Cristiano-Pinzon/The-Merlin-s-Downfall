@@ -80,7 +80,46 @@ A cada fase o mapa muda: a corrupção roxa vem avançando do portal até a torr
 ![Fases do deserto](docs/imagens/fases_deserto.jpg)
 
 </details>
+## Colecionáveis
 
+O jogo tem **cinco colecionáveis diferentes**: a moeda e um upgrade exclusivo para cada um dos quatro heróis. Cada upgrade pertence ao seu herói e não serve para os outros.
+
+### Moeda
+
+É o recurso que paga todos os upgrades. O jogador começa a partida com **100 moedas** e ganha mais ao derrotar inimigos. A moeda entra sozinha no contador do HUD, com um efeito sonoro.
+
+| Inimigo | Moedas ao ser derrotado |
+|---|---|
+| Goblin | 10 |
+| Monstro Sombrio | 20 |
+| Rei Goblin | 250 |
+| Merlin corrompido | 400 |
+
+Inimigo que chega na torre não dá moedas.
+
+### Os quatro upgrades
+
+Cada herói tem o seu upgrade, que é um colecionável diferente dos outros três. Todos têm **5 níveis**, e os valores abaixo vão do nível 0 ao nível 5.
+
+| Colecionável | Herói | Dano | Recarga | Velocidade | Habilidade especial |
+|---|---|---|---|---|---|
+| **Upgrade do Arqueiro** | Robin Rude | 20 → 40 | 1,0 s → 0,57 s | 140 → 196 | Chuva de Flechas |
+| **Upgrade da Feiticeira** | Elsa | 20 → 40 | 1,0 s → 0,57 s | 140 → 196 | Onda Congelante |
+| **Upgrade do Ninja** | Jackie Chan | 18 → 36 | 0,55 s → 0,31 s | 200 → 280 | Tornado de Shurikens |
+| **Upgrade do Clérigo** | Bastião | 18 → 36 | 1,1 s → 0,63 s | 150 → 210 | Aura de Frenesi |
+
+### Como evoluir
+
+O upgrade é comprado com moedas na caixa **UPGRADE**, logo abaixo da carta de cada herói. A cada compra, aparece um painel do lado mostrando o nível novo e quanto subiu cada atributo.
+
+| Nível | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Custo (moedas) | 100 | 200 | 350 | 550 | 800 |
+| Dano | +20% | +40% | +60% | +80% | +100% |
+| Recarga (ataca mais rápido) | +15% | +30% | +45% | +60% | +75% |
+| Velocidade de movimento | +8% | +16% | +24% | +32% | +40% |
+
+Evoluir um herói até o nível 5 custa **2.000 moedas**, e o ganho de cada nível é calculado sobre os valores iniciais dele.
 Quando o jogador compra um upgrade, aparece um painel do lado mostrando o nível novo e quanto subiu o dano, a recarga e a velocidade:
 
 ![Painel de upgrade](docs/imagens/upgrade.jpg)
