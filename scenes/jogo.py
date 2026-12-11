@@ -1,3 +1,4 @@
+import math
 import random
 import pygame
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, IMAGES_PATH, FONTS_PATH, VIDA_JOGADOR, MOEDAS_INICIAIS, BLACK
@@ -40,6 +41,15 @@ CIRCULOS_INIMIGOS = {
 }
 
 COOLDOWN_TROCA = 5.0  #segundos de espera para trocar de heroi novamente
+
+#animações de fim de fase, vitória e derrota (segundos)
+TEMPO_QUEDA = 0.5  #quanto demora pra um personagem cair
+DURACAO_ANIMACAO = {
+    "fase": TEMPO_QUEDA + 1.0,     #último monstro cai e os heróis pulam 1s
+    "vitoria": TEMPO_QUEDA + 2.0,  #último monstro cai e os heróis pulam 2s
+    "derrota": 2.0,                #heróis caem e os monstros pulam
+}
+ALTURA_PULO = 22  #pixels
 
 
 def carregar_animacao(caminho, quantidade_quadros, escala):
@@ -113,6 +123,9 @@ class Jogo(CenaBase):
         self.inimigos = []  #inimigos que estão no mapa agora
         self.waves = Waves_de_Inimigos(self.cenario["waypoints"])
         self.waves.rodada()  #começa a fase 1
+        self.animacao_final = None  #"fase", "vitoria" ou "derrota" enquanto a animação roda
+        self.tempo_final = 0.0
+        self.monstro_caindo = None
         self.carregar_mapa()
         self.transicao = TransicaoFase(None, 1, self.nome_fase)
 
@@ -141,14 +154,35 @@ class Jogo(CenaBase):
         self.fumaca = Fumaca(chamines)  #só sai fumaça das casas que a corrupção ainda não pegou
         self.nome_fase = fase["nome"]
 
-    def vencer(self):
-        #zerou o mapa: anota o progresso e escolhe a tela (o último mapa vai pros parabéns)
-        self.sons.tocar("vitoria")
-        registrar_vitoria(self.nome_mapa)
-        if self.nome_mapa == ORDEM[len(ORDEM) - 1]:
-            self.proxima_cena = "parabens"
+    def comecar_animacao(self, tipo, monstro_caindo=None):
+        self.animacao_final = tipo
+        self.tempo_final = 0.0
+        self.monstro_caindo = monstro_caindo
+        self.projeteis = []
+        self.ults = []
+        if tipo == "vitoria":
+            #salva o progresso já no começo da animação
+            self.sons.tocar("vitoria")
+            registrar_vitoria(self.nome_mapa)
+        elif tipo == "derrota":
+            self.sons.tocar("game_over")
+
+    def terminar_animacao(self):
+        if self.animacao_final == "derrota":
+            self.proxima_cena = "game_over"
+        elif self.animacao_final == "vitoria":
+            #o último mapa vai pros parabéns
+            if self.nome_mapa == ORDEM[len(ORDEM) - 1]:
+                self.proxima_cena = "parabens"
+            else:
+                self.proxima_cena = "vitoria"
         else:
-            self.proxima_cena = "vitoria"
+            mapa_antigo = self.mapa
+            self.waves.rodada()
+            self.carregar_mapa()
+            self.transicao = TransicaoFase(mapa_antigo, self.waves.numero_da_fase, self.nome_fase)
+            self.animacao_final = None
+            self.monstro_caindo = None
 
     def trocar_heroi(self, indice):
         escolhido = self.herois[indice]
@@ -175,7 +209,7 @@ class Jogo(CenaBase):
                     self.proxima_cena = "menu"
                 elif evento.key == pygame.K_F1:
                     self.mostrar_colisao = not self.mostrar_colisao
-        if self.pausado or self.transicao != None:
+        if self.pausado or self.transicao != None or self.animacao_final != None:
             return
         for evento in eventos:
             if evento.type == pygame.KEYDOWN:
@@ -230,6 +264,14 @@ class Jogo(CenaBase):
                 self.transicao = None
             return
 
+        #durante a animação o jogo para, só o tempo dela anda
+        if self.animacao_final != None:
+            self.tempo_final += dt
+            self.danos.atualizar(dt)
+            if self.tempo_final >= DURACAO_ANIMACAO[self.animacao_final]:
+                self.terminar_animacao()
+            return
+
         #faz nascer o próximo inimigo da fila, quando der o tempo
         novo_inimigo = self.waves.surgimento_inimigos(dt)
         if novo_inimigo:
@@ -268,30 +310,29 @@ class Jogo(CenaBase):
                 self.danos.adicionar(inimigo.posicao[0], inimigo.posicao[1] - 40, round(dano))
         self.danos.atualizar(dt)
         #quem morreu dá moedas para o jogador
+        ultimo_morto = None
         for inimigo in self.inimigos:
             if not inimigo.esta_vivo():
+                ultimo_morto = inimigo
                 self.moedas += inimigo.recompensa
                 self.sons.tocar("inimigo_morre")
                 self.sons.tocar("moeda")
+
+        #guarda os monstros antes de limpar a lista, pra quem chegou na torre pular também
+        monstros_na_tela = [i for i in self.inimigos if i.esta_vivo()]
 
         #tira do mapa quem chegou no fim ou morreu
         self.inimigos = [i for i in self.inimigos if not i.fim and i.esta_vivo()]
 
         if self.vida_jogador <= 0:
-            self.sons.tocar("game_over")
-            self.proxima_cena = "game_over"
+            self.inimigos = monstros_na_tela
+            self.comecar_animacao("derrota")
             return
 
-        #acabou a fase: vai para a próxima ou, se era a última, vitória
+        #acabou a fase: comemora e vai para a próxima ou, se era a última, vitória
         if self.waves.fase_concluida(self.inimigos):
-            if self.waves.terminou_partida:
-                self.vencer()
-            else:
-                mapa_antigo = self.mapa
-                self.waves.rodada()
-                self.carregar_mapa()
-                self.projeteis = []
-                self.transicao = TransicaoFase(mapa_antigo, self.waves.numero_da_fase, self.nome_fase)
+            tipo = "vitoria" if self.waves.terminou_partida else "fase"
+            self.comecar_animacao(tipo, ultimo_morto)
 
     def desenhar(self, tela):
         if self.transicao != None and self.transicao.mostrar_mapa_antigo():
@@ -326,16 +367,30 @@ class Jogo(CenaBase):
                 continue
 
             # Centraliza o sprite na posicao do inimigo
+            if self.animacao_final == "derrota":
+                pulo = self.altura_do_pulo()
+                tela.blit(quadro, quadro.get_rect(center=(inimigo.posicao[0], inimigo.posicao[1] - pulo)))
+                continue
             tela.blit(quadro, quadro.get_rect(center=inimigo.posicao))
 
             # Barra de vida
             self.desenhar_barra_vida(tela, inimigo)
 
-        auras_ativas = [u for u in self.ults if isinstance(u, Aura_Frenesi) and u.duracao > 0]
-        for ult in auras_ativas:
-            ult.desenhar(tela)
+        if self.monstro_caindo != None:
+            self.desenhar_monstro_caindo(tela)
 
-        if self.heroi_ativo != None:
+        auras_ativas = [u for u in self.ults if isinstance(u, Aura_Frenesi) and u.duracao > 0]
+        for heroi in self.herois:
+            if self.animacao_final == "derrota":
+                self.desenhar_heroi_caindo(tela, heroi)
+            elif self.animacao_final != None and self.tempo_final >= TEMPO_QUEDA:
+                posicao = heroi.posicao
+                heroi.posicao = posicao - pygame.Vector2(0, self.altura_do_pulo())
+                heroi.desenhar(tela)
+                heroi.posicao = posicao  #volta pro lugar
+            else:
+                heroi.desenhar(tela)
+        if self.heroi_ativo != None and self.animacao_final == None:
             self.desenhar_telecinese(tela)
             em_frenesi = any(u.centro.distance_to(self.heroi_ativo.posicao) <= u.raio for u in auras_ativas)
             if not em_frenesi:
@@ -344,7 +399,15 @@ class Jogo(CenaBase):
                 pygame.draw.circle(tela, (255, 255, 255), self.heroi_ativo.posicao, self.heroi_ativo.alcance, 1)
 
         for heroi in self.herois:
-            heroi.desenhar(tela)
+            if self.animacao_final == "derrota":
+                self.desenhar_heroi_caindo(tela, heroi)
+            elif self.animacao_final != None and self.tempo_final >= TEMPO_QUEDA:
+                posicao = heroi.posicao
+                heroi.posicao = posicao - pygame.Vector2(0, self.altura_do_pulo())
+                heroi.desenhar(tela)
+                heroi.posicao = posicao  #volta pro lugar
+            else:
+                heroi.desenhar(tela)
         for projetil in self.projeteis:
             projetil.desenhar(tela)
         for ult in self.ults:
@@ -365,6 +428,26 @@ class Jogo(CenaBase):
         if self.pausado:
             tela.blit(self.imagem_pausa, (0, 0))
 
+
+    def altura_do_pulo(self):
+        #dois pulinhos por segundo
+        return abs(math.sin(self.tempo_final * math.pi * 2)) * ALTURA_PULO
+
+    def desenhar_caido(self, tela, imagem, posicao):
+        #gira até deitar e desce um pouco
+        progresso = min(1.0, self.tempo_final / TEMPO_QUEDA)
+        girada = pygame.transform.rotate(imagem, 90 * progresso)
+        centro = (posicao[0], posicao[1] + 16 * progresso)
+        tela.blit(girada, girada.get_rect(center=centro))
+
+    def desenhar_heroi_caindo(self, tela, heroi):
+        imagem = heroi.imagem_pedra if heroi.petrificado else heroi.imagens[heroi.direcao]
+        self.desenhar_caido(tela, imagem, heroi.posicao)
+
+    def desenhar_monstro_caindo(self, tela):
+        monstro = self.monstro_caindo
+        quadro = self.animacoes_direcionais[type(monstro).__name__][monstro.direcao][0]
+        self.desenhar_caido(tela, quadro, monstro.posicao)
 
     def desenhar_telecinese(self, tela):
         #linha pontilhada da torre ate o heroi acordado
